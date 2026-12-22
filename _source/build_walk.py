@@ -181,7 +181,7 @@ def pack(v):
 
 raw = {k: v for k, v in av.items() if isinstance(v, dict) and 'p' in v}
 parts = {k: pack(v) for k, v in raw.items()}
-WARDROBE = ('teeL', 'tank', 'shorts', 'legs')
+WARDROBE = ('teeL', 'tank', 'shorts', 'legs', 'hairTop')
 # Typefaces and the 3D engine are files of the site itself (fonts/, three.min.js): the page asks nobody else for anything.
 # The prototype alone keeps a safety net: if its own copy of the engine failed to load in the viewer, it would fetch the public one. The site proper must not have it.
 GUARD = '<script>window.THREE||document.write(\'<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\\/script>\')</script>' if not SITE else ''

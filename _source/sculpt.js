@@ -61,53 +61,122 @@ function fHead(p) {
   return smax(fHeadBase(p), -Math.max(mouth2(p), .13 - p[2]), .006);
 }
 const fTeeth = p => Math.max(smax(smax(mouth2(p) - .003, teeth2(p), .003), fHeadBase(p) + .0085, .004), .15 - p[2]);   // set back behind the lips, edges softened
+/* smooth 2D noise in -1..1, to keep the hair from looking combed by a machine */
+const hsh = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const nz2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return 2 * ((hsh(i, j) * (1 - u) + hsh(i + 1, j) * u) * (1 - v) + (hsh(i, j + 1) * (1 - u) + hsh(i + 1, j + 1) * u) * v) - 1; };
+const sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* clumps of hair side by side: round tops, narrow furrows between them. 0 on top, 1 at the bottom of a furrow */
+const furrow = u => 1 - Math.pow(Math.abs(Math.sin(u)), .55);
+/* a lock of hair: a bent, tapered cone that ends in a point, flattened against the head like a leaf and combed along its length.
+   a, m, b: root, middle and tip; r: its half width; fl: how flat */
+function mkLock(a, m, b, r, fl) {
+  fl = fl == null ? .8 : fl;
+  const l = len(m[0], m[1] - .168, m[2] + .004), n = [m[0] / l, (m[1] - .168) / l, (m[2] + .004) / l], N = 7;
+  const st = v => { const t = (v[0] - m[0]) * n[0] + (v[1] - m[1]) * n[1] + (v[2] - m[2]) * n[2]; return [v[0] + fl * t * n[0], v[1] + fl * t * n[1], v[2] + fl * t * n[2]]; };
+  const c = [0, 1, 2].map(k => 2 * m[k] - (a[k] + b[k]) / 2), pt = t => st([0, 1, 2].map(k => (1 - t) * (1 - t) * a[k] + 2 * t * (1 - t) * c[k] + t * t * b[k]));
+  const Q = [], R = []; for (let i = 0; i < N; i++) { const t = i / (N - 1); Q.push(pt(t)); R.push(r * (t < .35 ? .82 + .18 * sst(0, .35, t) : .17 + .83 * Math.pow(1 - (t - .35) / .65, .8))); }
+  const S = []; for (let i = 0; i < N - 1; i++) { const e = [0, 1, 2].map(k => Q[i + 1][k] - Q[i][k]), ee = e[0] * e[0] + e[1] * e[1] + e[2] * e[2], x = [e[1] * n[2] - e[2] * n[1], e[2] * n[0] - e[0] * n[2], e[0] * n[1] - e[1] * n[0]], xl = len(...x) || 1; S.push([Q[i], e, ee, R[i], R[i + 1] - R[i], x.map(v => v / xl)]); }
+  const o = [0, 1, 2].map(k => (a[k] + 2 * m[k] + b[k]) / 4), far = Math.max(len(a[0] - o[0], a[1] - o[1], a[2] - o[2]), len(b[0] - o[0], b[1] - o[1], b[2] - o[2])) + r * 1.1;
+  return p => {
+    const off = len(p[0] - o[0], p[1] - o[1], p[2] - o[2]) - far; if (off > .03) return off;
+    const q = st(p); let d = 1e9, w = 0, rr = r;
+    for (const [s0, e, ee, r0, dr, x] of S) { const u = q[0] - s0[0], v = q[1] - s0[1], z = q[2] - s0[2], h = Math.max(0, Math.min(1, (u * e[0] + v * e[1] + z * e[2]) / ee)), ri = r0 + dr * h, cu = u - e[0] * h, cv = v - e[1] * h, cz = z - e[2] * h, k = len(cu, cv, cz) - ri; if (k < d) { d = k; rr = ri; w = (cu * x[0] + cv * x[1] + cz * x[2]) / ri; } }
+    return (d + rr * .15 * sst(.01, .022, rr) * furrow(Math.max(-1, Math.min(1, w)) * 4.712)) / (1 + fl);
+  };
+}
+/* the beard has a body of its own: nothing at its edge, where it leaves the skin, and thickest at the chin; its clumps run down to the point of the chin */
+const beardTop = x => .062 + 2.9 * x * x + .016 * Math.exp(-Math.pow((x - .092) / .028, 2));                    // the cheek line, rising to meet the moustache
+const CHIN = [
+  [[0, .0, .124], [.003, -.034, .126], [-.004, -.068, .114], .027],
+  [[.03, .004, .124], [.032, -.03, .12], [.022, -.064, .11], .026],
+  [[.06, .014, .114], [.061, -.02, .106], [.047, -.053, .1], .026],
+  [[.092, .03, .09], [.092, .0, .082], [.077, -.034, .078], .026],
+  [[.118, .05, .06], [.12, .018, .05], [.106, -.016, .05], .026],
+  [[.02, -.014, .09], [.022, -.044, .088], [.014, -.066, .084], .026],
+].map(l => mkLock(...l, .5));
+const TASH = [mkLock([-.004, .112, .197], [.034, .1095, .191], [.083, .087, .155], .0172, .25)];
 function fBeard(p) {
-  const q = mir(p), h = fHead(p);
-  let R = Math.max(ell(p, [0, .02, .02], [.2, .115, .19]), p[1] - (.064 + 3 * q[0] * q[0]));   // soft cheek line
-  R = Math.max(R, Math.min(-.02 - p[1], .046 - p[2]));                      // not on the neck
-  R = smin(R, capS(q, [.15, .12, .034], [.16, .2, .03], .03), .015);     // sideburns, up into the hair
-  let d = Math.max(h - .0075, R);
-  d = Math.max(d, -(h + .012));
-  d = smax(d, -Math.max(mouth2(p) - .0075, .1 - p[2]), .008);               // clear of the mouth
-  return smin(d, Math.max(capS(q, [0, .1085, .186], [.052, .1, .166], .0105), -(h + .01)), .006);   // a soft, rounded moustache
+  const q = mir(p), hb = fHeadBase(p);
+  if (hb > .05) return hb - .035;
+  const az = Math.atan2(p[0], p[2] + .02), ph = Math.atan2(az * .15, p[1] + .17), rd = len(az * .15, p[1] + .17), wob = nz2(ph * 5 + 9, rd * 22);
+  let R = Math.max(ell(p, [0, .02, .02], [.205, .125, .19]), p[1] - beardTop(q[0]) - .0035 * nz2(p[0] * 95, 3.3));
+  R = Math.max(R, Math.min(-.024 - p[1], .046 - p[2]));                     // not on the neck
+  R = smin(R, capS(q, [.152, .1, .03], [.162, .21, .026], .03), .018);      // sideburns, up into the hair
+  const chin = sst(.07, -.03, p[1]) * sst(-.01, .09, p[2]), in_ = sst(.001, -.026, R);
+  const T = (.0095 + .0085 * chin) * Math.pow(in_, .6) - .0015 - .03 * sst(.001, .016, R);   // past its edge it dives under the skin and ends
+  let d = hb - T + (.0014 + .0018 * chin) * in_ * furrow(ph * 15 + 1.1 * wob);
+  let k = 1e9; for (const f of CHIN) k = smin(k, f(q), .006);
+  d = smin(d, k, .012);
+  d = Math.max(d, -(hb + .016));
+  d = smax(d, -Math.max(mouth2(p) - .0085, .1 - p[2]), .012);               // clear of the mouth, rolling in to the lip
+  let t = 1e9; for (const f of TASH) t = smin(t, f(q), .004);
+  t = smax(t, -Math.max(mouth2(p) - .003 - .0055 * sst(.03, .064, q[0]), .1 - p[2]), .01);
+  return smin(d, Math.max(t, -(hb + .016)), .018);
 }
 function fBrows(p) {
   const q = mir(p);   // short, thick, arched: friendly
   return smin(capS(q, [.044, .2395, .165], [.068, .2425, .158], .0136), capS(q, [.068, .2425, .158], [.091, .236, .148], .0136), .006);
 }
-/* a lock of hair: a tapered, pointed cone flattened against the head like a leaf */
-const FLAT = .75;
-function lock(p, a, m, b, r) {
-  const cx = m[0], cy = m[1] - .168, cz = m[2] + .004, l = len(cx, cy, cz), n = [cx / l, cy / l, cz / l];
-  const st = v => { const t = (v[0] - m[0]) * n[0] + (v[1] - m[1]) * n[1] + (v[2] - m[2]) * n[2]; return [v[0] + FLAT * t * n[0], v[1] + FLAT * t * n[1], v[2] + FLAT * t * n[2]]; };
-  const q = st(p), a2 = st(a), b2 = st(b);
-  return smin(cone(q, a2, m, r, r * .86), cone(q, m, b2, r * .86, r * .2), .008) / (1 + FLAT);
-}
+const SIDE = [   // both sides alike
+  [[.166, .262, .05], [.186, .204, .064], [.176, .142, .082], .027],        // in front of the ear
+  [[.172, .268, .02], [.202, .214, .012], [.206, .156, .03], .028],
+  [[.17, .27, -.012], [.216, .222, -.046], [.25, .168, -.082], .031],       // over the ear, flicking back
+  [[.166, .24, -.05], [.208, .186, -.086], [.24, .122, -.116], .031],
+  [[.15, .222, -.085], [.194, .152, -.114], [.216, .092, -.122], .033],     // behind the ear
+  [[.118, .206, -.12], [.156, .13, -.156], [.186, .066, -.164], .033],
+  [[.082, .196, -.15], [.112, .116, -.186], [.136, .044, -.188], .034],
+  [[.045, .19, -.166], [.066, .108, -.2], [.074, .03, -.198], .033],        // nape
+  [[.07, .13, -.16], [.092, .066, -.176], [.1, .004, -.168], .031],         // and a second row under it
+  [[.022, .12, -.172], [.03, .056, -.186], [.034, -.008, -.172], .031],
+  [[.125, .13, -.125], [.146, .07, -.134], [.154, .012, -.126], .03],
+].map(l => mkLock(...l));
+const NAPE = [[[-.004, .19, -.172], [.006, .112, -.206], [-.01, .034, -.204], .032]].map(l => mkLock(...l));
+const TUFT = [   // the tuft out of the cap's opening, swept to one side, clear of the brows
+  [[-.07, .33, .1], [.012, .338, .142], [.122, .3, .134], .03],
+  [[-.075, .312, .112], [-.004, .312, .156], [.1, .272, .148], .029],
+  [[-.04, .346, .086], [.05, .356, .118], [.16, .322, .088], .028],
+  [[-.078, .3, .118], [-.034, .29, .156], [.04, .262, .162], .023],
+  [[-.03, .334, .108], [-.092, .32, .13], [-.152, .278, .11], .026],
+  [[-.045, .32, .118], [-.09, .298, .138], [-.128, .258, .132], .02],
+].map(l => mkLock(...l, .7));
 function fTufts(p) {
-  const q = mir(p), h = fHead(p);
-  let R = Math.max(ell(p, [0, .13, -.1], [.21, .12, .132]), p[2] - .045);
+  const q = mir(p), hb = fHeadBase(p);
+  if (hb > .1) return hb - .075;
+  const h = fHead(p), az = Math.atan2(p[0], -p[2]);
+  let R = Math.max(ell(p, [0, .13, -.1], [.21, .135, .132]), p[2] - .045);
   R = Math.min(R, Math.max(.172 - p[1], p[2] - .072 + .2 * Math.max(0, .23 - p[1]), p[1] - .34));   // above the ear, up under the cap
-  let d = Math.max(h - .016, R);
-  d = Math.max(d, -(h + .02));
-  const L = [
-    [[.168, .24, .04], [.188, .196, .058], [.178, .146, .074], .03],       // in front of the ear
-    [[.176, .246, -.01], [.214, .206, -.045], [.244, .15, -.085], .035],   // over the ear, flicking back
-    [[.15, .215, -.085], [.196, .155, -.112], [.224, .105, -.118], .037],    // behind the ear
-    [[.085, .19, -.15], [.115, .115, -.184], [.145, .058, -.19], .04],
-    [[.03, .18, -.172], [.04, .105, -.198], [.05, .048, -.204], .04],    // nape
-  ];
-  const T = [   // the tuft out of the cap's opening, swept to one side, clear of the brows
-    [[-.06, .336, .1], [.015, .334, .137], [.112, .306, .128], .036],
-    [[-.065, .316, .112], [0, .308, .152], [.098, .284, .14], .035],
-    [[-.03, .348, .088], [.055, .35, .116], [.152, .326, .082], .031],
-    [[-.07, .302, .122], [-.03, .29, .152], [.032, .276, .157], .026],
-    [[-.03, .332, .108], [-.09, .318, .128], [-.144, .288, .11], .029],
-  ];
-  let k = 1e9; for (const [a, m, b, r] of L) k = smin(k, lock(q, a, m, b, r), .004);
-  for (const [a, m, b, r] of T) k = smin(k, lock(p, a, m, b, r), .004);
+  let d = Math.max(h - .016 * Math.pow(sst(.002, -.02, R), .6) + .001 + .03 * sst(.001, .016, R) + .0022 * furrow(az * 11 + nz2(az * 4, p[1] * 18)), -(h + .017));
+  let k = 1e9; for (const f of SIDE) k = smin(k, f(q), .006);
+  for (const f of NAPE) k = smin(k, f(p), .006);
+  for (const f of TUFT) k = smin(k, f(p), .006);
   const c = toCap(p);
   k = Math.min(k, Math.max(crownP(p, c) + .006, ARCH(c) - .004, -(h + .002)));   // hair filling the opening
-  return smin(d, k, .006);
+  return smin(d, k, .005);
+}
+/* the hair the cap hides, for the clothes that go without one: it springs from the crown, falls to the sides and back, and is swept over the forehead */
+const TOP = [
+  [[-.1, .33, .06], [-.02, .384, .108], [.09, .366, .124], .038],           // the quiff, front row
+  [[-.06, .35, .03], [.03, .404, .07], [.142, .36, .088], .038],
+  [[-.12, .318, .075], [-.066, .35, .13], [.026, .338, .162], .032],
+  [[-.09, .345, .04], [-.146, .336, .066], [-.186, .276, .066], .033],      // the short side of the parting
+  [[-.07, .36, .0], [-.15, .34, .01], [-.2, .268, .008], .035],
+  [[-.03, .366, .0], [.07, .398, .016], [.176, .33, .034], .04],            // over the top, to the long side
+  [[0, .364, -.03], [.1, .378, -.03], [.194, .292, -.022], .04],
+  [[0, .36, -.05], [.1, .35, -.09], [.198, .222, -.1], .042],
+  [[-.03, .362, -.04], [-.13, .342, -.06], [-.214, .226, -.07], .042],
+  [[-.01, .36, -.06], [-.086, .332, -.136], [-.156, .19, -.156], .044],       // the back, long enough to lie over the nape
+  [[.02, .36, -.06], [.09, .322, -.146], [.136, .18, -.176], .044],
+  [[0, .36, -.06], [.03, .334, -.162], [.056, .172, -.212], .044],
+  [[-.01, .356, -.07], [-.04, .33, -.158], [-.06, .166, -.21], .044],
+  [[-.02, .372, -.02], [0, .404, -.05], [.03, .39, -.108], .03],
+].map(l => mkLock(...l, .8));
+function fHairTop(p) {
+  const h = ell(p, [0, .172, -.004], [.183, .2, .191]);
+  if (h > .1) return h - .07;
+  const az = Math.atan2(p[0] + .02, p[2] + .03);
+  let d = Math.max(h - .008 + .0022 * furrow(az * 9 + nz2(az * 3, p[1] * 14)), (.165 + .19 * sst(-.03, .14, p[2])) - p[1]);
+  let k = 1e9; for (const f of TOP) k = smin(k, f(p), .006);
+  return Math.max(smin(d, k, .005), -(h + .02));
 }
 const fHair = p => Math.min(fBeard(p), fTufts(p));
 
@@ -388,9 +457,9 @@ function build(name, f, fao, bmin, bmax, cell, hid, tint, aoMin) {
   return pack(name, n, bmin, bmax, P, A, I, !!tint);
 }
 /* the body's big, soft pieces are stored to a fifth of a millimetre and 64 shades: nobody can tell, and they travel lighter */
-const SOFT = new Set(['tee', 'teeL', 'tank', 'jeans', 'shorts', 'arms', 'legs']);
+const SOFT = new Set(['beard', 'hair', 'hairTop', 'tee', 'teeL', 'tank', 'jeans', 'shorts', 'arms', 'legs']);
 function pack(name, n, bmin, bmax, P, A, I, rgb) {
-  const st = SOFT.has(name) ? 16 : 1, sa = SOFT.has(name) ? 4 : 1;
+  const fur = name === 'beard' || name === 'hair' || name === 'hairTop', st = fur ? 32 : SOFT.has(name) ? 16 : 1, sa = fur ? 8 : SOFT.has(name) ? 4 : 1;
   const nv = A.length / 3;
   const q = new Int16Array(nv * 3), sh = rgb ? A : new Uint8Array(nv);       // untinted parts carry one byte of shade per point
   for (let v = 0; v < nv; v++) { for (let a = 0; a < 3; a++) q[v * 3 + a] = Math.min(65535, Math.round((P[v * 3 + a] - bmin[a]) / (bmax[a] - bmin[a]) * 65535 / st) * st) - 32768; if (!rgb) sh[v] = Math.min(255, Math.round(A[v * 3] / sa) * sa); }
@@ -403,7 +472,9 @@ const HB = [[-.25, -.12, -.25], [.25, .44, .36]];
 const PARTS = {
   head: () => build('head', fHead, fHeadAll, HB[0], HB[1], .0064, p => Math.min(fHair(p), fCapFront(p), fCapBack(p)), skinTint, .66),
   teeth: () => build('teeth', fTeeth, p => Math.min(fTeeth(p), fHead(p)), [-.075, .03, .13], [.075, .115, .225], .0021, null, null, .7),
-  hair: () => build('hair', fHair, fHeadAll, HB[0], HB[1], .0054, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
+  beard: () => build('beard', fBeard, p => Math.min(fHair(p), fHead(p)), [-.21, -.1, -.06], [.21, .23, .25], .0053, p => Math.min(fHead(p), fTufts(p))),
+  hair: () => build('hair', fTufts, fHeadAll, [-.29, -.04, -.25], [.29, .4, .2], .0068, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
+  hairTop: () => build('hairTop', fHairTop, p => Math.min(fHairTop(p), fHair(p), fHead(p)), [-.27, .12, -.27], [.27, .46, .23], .0066, p => Math.min(fHead(p), fHair(p))),
   brows: () => build('brows', fBrows, fHeadAll, [-.13, .19, .11], [.13, .27, .2], .0032, fHead),
   capFront: () => build('capFront', fCapFront, fHeadAll, HB[0], HB[1], .0066, fHead),
   capBack: () => build('capBack', fCapBack, fHeadAll, HB[0], HB[1], .0066, p => Math.min(fHead(p), fTufts(p))),
