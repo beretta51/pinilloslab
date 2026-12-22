@@ -159,19 +159,144 @@ function skinTint(p) {
   return c;
 }
 
-/* ---------------- tee (torso-local) ---------------- */
-function fTee(p) {
+/* ---------------- the body: clothes, arms and legs in one piece each (hips-local, in the pose they are bound in) ----------------
+   The page bends them with the skeleton (see BIND in walk-template.html: keep both in step). Bound with the arms ARM out from the
+   sides, the elbows ELB forward and the legs LEG apart, so that armpits, elbows and crotch have cloth to give. */
+const ARM = .62, ELB = .35, LEG = .07, TY = .05;                              // TY: the torso's origin above the hips'
+const SH = [.255, .49 + TY, 0], HP = [.108, -.02, 0], UP = .27, FO = .262, TH_ = .4;
+const mixv = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const aDir = [Math.sin(ARM), -Math.cos(ARM), 0];
+const EL = [SH[0] + aDir[0] * UP, SH[1] + aDir[1] * UP, 0];
+const fDir = [Math.sin(ARM) * Math.cos(ELB), -Math.cos(ARM) * Math.cos(ELB), Math.sin(ELB)];
+const WR = [EL[0] + fDir[0] * FO, EL[1] + fDir[1] * FO, EL[2] + fDir[2] * FO];
+const lDir = [Math.sin(LEG), -Math.cos(LEG), 0];
+const KN = [HP[0] + lDir[0] * TH_, HP[1] + lDir[1] * TH_, 0], AN = [KN[0] + lDir[0] * .4, KN[1] + lDir[1] * .4, 0];
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const bump = (x, c, w) => { const t = (x - c) / w; return Math.exp(-t * t); };
+/* a tapering column: its half width and half depth at a few heights, eased between */
+function column(p, K) {
+  const y = p[1]; let i = 0; while (i < K.length - 2 && y > K[i + 1][0]) i++;
+  const t = ss(K[i][0], K[i + 1][0], y), a = K[i][1] + (K[i + 1][1] - K[i][1]) * t, b = K[i][2] + (K[i + 1][2] - K[i][2]) * t, c = K[i][3] + (K[i + 1][3] - K[i][3]) * t;
+  const x = p[0] / a, z = (p[2] - c) / b, r = Math.pow(Math.pow(Math.abs(x), 2.3) + Math.pow(Math.abs(z), 2.3), 1 / 2.3);
+  return (r - 1) * Math.min(a, b);
+}
+/* where p falls along a limb: distance down it from its top, and its angle around it */
+const along = (p, o, d) => (p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1] + (p[2] - o[2]) * d[2];
+const TORSO = [[-.07, .222, .174, .002], [.1, .209, .161, .005], [.27, .212, .157, .01], [.42, .226, .152, .004], [.52, .222, .13, -.004], [.6, .16, .1, -.006]];
+function fChest(p) {
   const q = mir(p);
-  let d = ell(p, [0, .39, 0], [.236, .17, .158]);
-  d = smin(d, ell(p, [0, .2, .008], [.214, .212, .152]), .08);
-  d = smin(d, capS(q, [0, .5, -.005], [.2, .494, -.005], .082), .06);
-  d = smin(d, ell(p, [0, .515, -.004], [.13, .05, .1]), .05);               // slope up to the collar
-  d = smax(d, -(p[1] + .04), .006);
-  const yc = .548 - .2 * p[2];                                              // collar line, a little lower in front
+  let d = column(p, TORSO);
+  d = smax(d, p[1] - (.612 - .2 * Math.max(0, q[0] - .07)), .045);            // the slope from collar to shoulder
+  return d;
+}
+/* cloth: long soft folds from the armpits towards the waist, and a little slack gathered above the hem. Not the same on both sides */
+const teeFolds = p => {
+  const s = p[0] > 0 ? 1 : -1, x = Math.abs(p[0]), y = p[1], f = p[2] > 0 ? 1 : .8;
+  const pull = bump(y, .33 + .02 * s, .1) * ss(.06, .17, x) * Math.sin((y * .8 + x * 1.15) * 62 + s * 1.3) * .005;
+  const slack = bump(y, .05, .075) * Math.sin(y * 68 + p[0] * (15 + 4 * s) + Math.sin(p[0] * 13 + p[2] * 9) * 1.4) * .0052;
+  const drop = bump(y, -.03, .09) * Math.sin(Math.atan2(p[0], p[2]) * 7 + .8) * .0042;
+  return f * (pull + slack + drop);
+};
+const collar = (p, d, dip, w) => {                                            // the neck opening and its ribbed band
+  const yc = .598 - dip * p[2], n = (len(p[0] / w, (p[2] - .004) / (w * .87)) - 1) * w * .87;
   d = smax(d, p[1] - yc - .004, .01);
-  d = smax(d, -(Math.max(len(p[0] / .09, (p[2] - .004) / .078) - 1, .44 - p[1]) * .078), .01);   // neck opening
-  const t = len((len(p[0] / .094, (p[2] - .004) / .082) - 1) * .082, p[1] - yc) - .0125;
-  return smin(d, t, .008);
+  d = smax(d, -Math.max(n, yc - .11 - p[1]), .01);
+  return smin(d, len(n - .004, p[1] - yc) - .0125, .008);
+};
+const HEM = -.062;
+function hemmed(p, d) {                                                        // open at the bottom, with a stitched edge
+  const inner = column(p, TORSO) + .026;
+  d = smax(d, HEM - p[1], .014);
+  d = smax(d, -Math.max(inner, p[1] - (HEM + .034)), .008);
+  const g = p[1] - (HEM + .026);
+  return d + .0024 * Math.exp(-g * g / .00006);
+}
+function fSleeve(p, L, long) {
+  const q = mir(p), s = p[0] > 0 ? 1 : -1, t = along(q, SH, aDir);
+  let d;
+  if (!long) {
+    d = cone(q, [SH[0] - .02, SH[1] - .034, 0], [SH[0] + aDir[0] * L, SH[1] + aDir[1] * L, 0], .07, .096);
+    d += bump(t, .06, .05) * Math.sin(t * 95 + q[2] * 26 + s) * .0026;
+    const c = [q[0] - SH[0] - aDir[0] * t, q[1] - SH[1] - aDir[1] * t, q[2]], r = len(c[0], c[1], c[2]);
+    d = smax(d, t - (L - .004), .014);
+    d = smax(d, -Math.max(r - .064, (L - .026) - t), .008);
+    const g = t - (L - .03);
+    return d + .0024 * Math.exp(-g * g / .00006);
+  }
+  const u = along(q, EL, fDir);
+  d = smin(cone(q, [SH[0] - .02, SH[1] - .034, 0], EL, .072, .073), cone(q, EL, mixv(EL, WR, .93), .074, .062), .02);
+  d += bump(u, -.005, .07) * Math.sin(u * 120 + q[2] * 20 + s) * .0036 * (q[2] > 0 ? 1.2 : .7) + bump(u, .19, .05) * Math.sin(u * 130 + s * 2) * .003;
+  d = smax(d, u - FO * .93, .013);
+  const c = [q[0] - EL[0] - fDir[0] * u, q[1] - EL[1] - fDir[1] * u, q[2] - EL[2] - fDir[2] * u], r = len(c[0], c[1], c[2]);
+  d = smax(d, -Math.max(r - .041, FO * .82 - u), .008);
+  const g = u - FO * .8;
+  return d + .0024 * Math.exp(-g * g / .00006);
+}
+const topOf = long => p => {
+  let d = fChest(p) + teeFolds(p);
+  d = smin(d, fSleeve(p, .165, long), .07);
+  return collar(p, hemmed(p, d), .2, .094);
+};
+const fTee = topOf(false), fTeeL = topOf(true);
+function fTank(p) {
+  const q = mir(p);
+  let d = fChest(p) + teeFolds(p) * .8;
+  d = smax(d, -(len((q[0] - .262) / .094, (q[1] - .497) / .125) - 1) * .094, .012);   // the armholes
+  return collar(p, hemmed(p, d), .34, .1);
+}
+/* bare arms, from the shoulder to the wrist */
+function fArms(p) {
+  const q = mir(p);
+  let d = cone(q, SH, mixv(SH, EL, .5), .071, .0605);
+  d = smin(d, cone(q, mixv(SH, EL, .5), EL, .0605, .053), .02);
+  d = smin(d, cone(q, EL, mixv(EL, WR, .3), .052, .056), .02);
+  d = smin(d, cone(q, mixv(EL, WR, .3), WR, .056, .0455), .02);
+  d = smin(d, ell(q, [SH[0] + .012, SH[1] - .03, 0], [.07, .085, .072]), .03);         // the shoulder's own roundness
+  return smin(d, capS(q, [.13, .53, -.004], [.24, .535, -.002], .05), .05);            // and what a vest leaves bare towards the neck
+}
+/* bare legs, from mid thigh to the ankle */
+function fLegs(p) {
+  const q = mir(p);
+  let d = cone(q, mixv(HP, KN, .45), KN, .092, .073);
+  d = smin(d, sph(q, [KN[0], KN[1] + .004, .014], .066), .03);
+  const c = mixv(KN, AN, .32); d = smin(d, cone(q, KN, [c[0], c[1], -.012], .069, .073), .03);
+  return smin(d, cone(q, [c[0], c[1], -.012], [AN[0], AN[1] + .01, -.006], .073, .05), .03);
+}
+const WAIST = [[-.16, .196, .149, -.004], [-.07, .2, .15, -.004], [0, .178, .132, -.002], [.12, .165, .12, 0]];   // drawn in above the shirt's hem, which hides it
+function fSeat(p) {
+  let d = smax(column(p, WAIST), Math.max(p[1] - .115, -.15 - p[1]), .07);
+  return smin(d, ell(mir(p), [.082, -.105, -.056], [.092, .082, .09]), .04);           // the seat
+}
+function legFolds(p, s) {
+  const q = mir(p), t = along(q, HP, lDir), z = p[2];
+  const w = Math.atan2(q[0] - HP[0] - lDir[0] * t, z), part = (c, k) => Math.pow(.5 + .5 * Math.cos(w - c), k);   // each fold covers part of the leg only
+  const crotch = bump(t, .12, .06) * ss(.17, .03, q[0]) * Math.sin(t * 74 - q[0] * 66 + s) * .0042;
+  const knee = bump(t, .41, .06) * (part(Math.PI, 1.5) * Math.sin(t * 88 + w * 1.6 * s) * .0052 + part(.5 * s, 3) * Math.sin(t * 64 - w * 2.2 + s) * .0032);
+  const stack = bump(t, .67, .06) * (part(.7 * s, 1.4) * Math.sin(t * 92 + w * 2.1 * s) * .0052 + part(-2.2 * s, 2) * Math.sin(t * 84 - w * 1.7) * .0042);   // where it breaks over the shoe
+  return crotch + knee + stack;
+}
+function fJeans(p) {
+  const q = mir(p), s = p[0] > 0 ? 1 : -1, t = along(q, HP, lDir);
+  const foot = mixv(HP, AN, .955), top = [HP[0], -.07, 0];
+  let leg = smin(cone(q, top, KN, .112, .091), cone(q, KN, foot, .091, .086), .03);
+  let d = smin(fSeat(p), leg, .05);
+  d += legFolds(p, s);
+  const end = .955 * .8;
+  d = smax(d, t - end, .006);
+  const r = len(q[0] - HP[0] - lDir[0] * t, q[1] - HP[1] - lDir[1] * t, q[2]);
+  const roll = len(Math.max(Math.abs(t - (end - .03)) - .022, 0), Math.max(r - .092, 0)) - .0085;   // the turned-up hem
+  d = Math.min(d, Math.max(roll, .07 - r));
+  return smax(d, -Math.max(r - .07, (end - .034) - t), .008);
+}
+function fShorts(p) {
+  const q = mir(p), s = p[0] > 0 ? 1 : -1, t = along(q, HP, lDir), end = .37;
+  let d = smin(fSeat(p), cone(q, [HP[0], -.07, 0], mixv(HP, KN, .93), .113, .113), .05);
+  d += legFolds(p, s) + bump(t, .3, .07) * Math.sin(Math.atan2(q[0] - HP[0], q[2]) * 5 + s) * .004;
+  d = smax(d, t - end, .014);
+  const r = len(q[0] - HP[0] - lDir[0] * t, q[1] - HP[1] - lDir[1] * t, q[2]);
+  d = smax(d, -Math.max(r - .084, (end - .026) - t), .008);
+  const g = t - (end - .026);
+  return d + .0024 * Math.exp(-g * g / .00006);
 }
 /* ---------------- hand (wrist at origin, fingers toward -y, thumb on -x) ---------------- */
 function fHand(p) {
@@ -262,34 +387,53 @@ function build(name, f, fao, bmin, bmax, cell, hid, tint, aoMin) {
   }
   return pack(name, n, bmin, bmax, P, A, I, !!tint);
 }
+/* the body's big, soft pieces are stored to a fifth of a millimetre and 64 shades: nobody can tell, and they travel lighter */
+const SOFT = new Set(['tee', 'teeL', 'tank', 'jeans', 'shorts', 'arms', 'legs']);
 function pack(name, n, bmin, bmax, P, A, I, rgb) {
+  const st = SOFT.has(name) ? 16 : 1, sa = SOFT.has(name) ? 4 : 1;
   const nv = A.length / 3;
   const q = new Int16Array(nv * 3), sh = rgb ? A : new Uint8Array(nv);       // untinted parts carry one byte of shade per point
-  for (let v = 0; v < nv; v++) { for (let a = 0; a < 3; a++) q[v * 3 + a] = Math.round((P[v * 3 + a] - bmin[a]) / (bmax[a] - bmin[a]) * 65535) - 32768; if (!rgb) sh[v] = A[v * 3]; }
+  for (let v = 0; v < nv; v++) { for (let a = 0; a < 3; a++) q[v * 3 + a] = Math.min(65535, Math.round((P[v * 3 + a] - bmin[a]) / (bmax[a] - bmin[a]) * 65535 / st) * st) - 32768; if (!rgb) sh[v] = Math.min(255, Math.round(A[v * 3] / sa) * sa); }
   const idx = nv < 65536 ? new Uint16Array(I) : new Uint32Array(I), b64 = t => Buffer.from(t.buffer, t.byteOffset, t.byteLength).toString('base64');
   console.log(name.padEnd(9), 'verts', String(nv).padStart(6), 'quads', String(I.length / 4).padStart(6), 'grid', n.join('x'));
   return { bmin, bmax, wide: nv >= 65536, p: b64(q), a: b64(sh), q: b64(idx) };
 }
 
 const HB = [[-.25, -.12, -.25], [.25, .44, .36]];
-const out = {
-  head: build('head', fHead, fHeadAll, HB[0], HB[1], .0064, p => Math.min(fHair(p), fCapFront(p), fCapBack(p)), skinTint, .66),
-  teeth: build('teeth', fTeeth, p => Math.min(fTeeth(p), fHead(p)), [-.075, .03, .13], [.075, .115, .225], .0021, null, null, .7),
-  hair: build('hair', fHair, fHeadAll, HB[0], HB[1], .0054, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
-  brows: build('brows', fBrows, fHeadAll, [-.13, .19, .11], [.13, .27, .2], .0032, fHead),
-  capFront: build('capFront', fCapFront, fHeadAll, HB[0], HB[1], .0066, fHead),
-  capBack: build('capBack', fCapBack, fHeadAll, HB[0], HB[1], .0066, p => Math.min(fHead(p), fTufts(p))),
-  brim: build('brim', fBrim, fHeadAll, HB[0], HB[1], .0058, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
-  rope: build('rope', fRope, fHeadAll, HB[0], HB[1], .0036),
-  tee: build('tee', fTee, fTee, [-.31, -.07, -.2], [.31, .66, .2], .0115),
-  hand: build('hand', fHand, fHand, [-.08, -.17, -.05], [.06, .06, .06], .0042),
-  fist: build('fist', fFist, fFist, [-.08, -.17, -.05], [.06, .06, .075], .0042),
-  shoe: build('shoe', fShoe, fFoot, [-.09, -.11, -.1], [.09, .07, .23], .0052, fSole),
-  sole: build('sole', fSole, fFoot, [-.09, -.12, -.1], [.09, -.06, .23], .0052, fShoe),
+const PARTS = {
+  head: () => build('head', fHead, fHeadAll, HB[0], HB[1], .0064, p => Math.min(fHair(p), fCapFront(p), fCapBack(p)), skinTint, .66),
+  teeth: () => build('teeth', fTeeth, p => Math.min(fTeeth(p), fHead(p)), [-.075, .03, .13], [.075, .115, .225], .0021, null, null, .7),
+  hair: () => build('hair', fHair, fHeadAll, HB[0], HB[1], .0054, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
+  brows: () => build('brows', fBrows, fHeadAll, [-.13, .19, .11], [.13, .27, .2], .0032, fHead),
+  capFront: () => build('capFront', fCapFront, fHeadAll, HB[0], HB[1], .0066, fHead),
+  capBack: () => build('capBack', fCapBack, fHeadAll, HB[0], HB[1], .0066, p => Math.min(fHead(p), fTufts(p))),
+  brim: () => build('brim', fBrim, fHeadAll, HB[0], HB[1], .0058, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
+  rope: () => build('rope', fRope, fHeadAll, HB[0], HB[1], .0036),
+  tee: () => build('tee', fTee, fTee, [-.47, -.1, -.22], [.47, .66, .22], .0122),
+  jeans: () => build('jeans', fJeans, fJeans, [-.31, -.86, -.22], [.31, .16, .22], .0118),
+  arms: () => build('arms', fArms, fArms, [-.63, .05, -.1], [.63, .64, .2], .012),
+  teeL: () => build('teeL', fTeeL, fTeeL, [-.66, -.1, -.22], [.66, .66, .22], .0132),
+  tank: () => build('tank', fTank, fTank, [-.3, -.1, -.22], [.3, .66, .22], .012),
+  shorts: () => build('shorts', fShorts, fShorts, [-.31, -.46, -.22], [.31, .16, .22], .012),
+  legs: () => build('legs', fLegs, fLegs, [-.28, -.9, -.15], [.28, -.06, .15], .0125),
+  hand: () => build('hand', fHand, fHand, [-.08, -.17, -.05], [.06, .06, .06], .0042),
+  fist: () => build('fist', fFist, fFist, [-.08, -.17, -.05], [.06, .06, .075], .0042),
+  shoe: () => build('shoe', fShoe, fFoot, [-.09, -.11, -.1], [.09, .07, .23], .0052, fSole),
+  sole: () => build('sole', fSole, fFoot, [-.09, -.12, -.1], [.09, -.06, .23], .0052, fShoe),
 };
+/* node sculpt.js            every part, spread over the machine's cores
+   node sculpt.js tee jeans  only those; the rest stay as they are in avatar.json */
+const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
+if (!isMainThread) { parentPort.postMessage([workerData, PARTS[workerData]()]); return; }
+const FILE = path.join(__dirname, 'avatar.json'), only = process.argv.slice(2), names = only.length ? only : Object.keys(PARTS), had = only.length ? JSON.parse(fs.readFileSync(FILE)) : {};
+const made = {}, queue = names.slice();
+const lane = async () => { while (queue.length) { const [k, v] = await new Promise((ok, no) => { const w = new Worker(__filename, { workerData: queue.shift() }); w.on('message', ok); w.on('error', no); }); made[k] = v; } };
+Promise.all(Array.from({ length: Math.min(4, names.length) }, lane)).then(() => {
+const out = {}; for (const k of Object.keys(PARTS)) { const v = made[k] || had[k]; if (v) out[k] = v; }
 // the tongue: a low mound at the bottom of the mouth, behind the line of the teeth
 { const y = mouthTop(0) - 2 * MH; let z = .26; while (z > .14 && fHeadBase([0, y, z]) > 0) z -= .0004; out.tongue = [y - .004, z - .021]; }
 { const z1 = surfZ(0, .055), z2 = surfZ(0, .115); out.cap = { o: CAP_O, a: CAP_A, logo: [.085, (z1 + z2) / 2 + .003, -Math.atan2(z1 - z2, .06)] }; }
 const js = JSON.stringify(out);
 fs.writeFileSync(path.join(__dirname, 'avatar.json'), js);
 console.log('avatar.json', (js.length / 1024).toFixed(0) + ' KB');
+});

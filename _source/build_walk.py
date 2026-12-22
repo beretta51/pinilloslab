@@ -181,6 +181,7 @@ def pack(v):
 
 raw = {k: v for k, v in av.items() if isinstance(v, dict) and 'p' in v}
 parts = {k: pack(v) for k, v in raw.items()}
+WARDROBE = ('teeL', 'tank', 'shorts', 'legs')
 # Typefaces and the 3D engine are files of the site itself (fonts/, three.min.js): the page asks nobody else for anything.
 # The prototype alone keeps a safety net: if its own copy of the engine failed to load in the viewer, it would fetch the public one. The site proper must not have it.
 GUARD = '<script>window.THREE||document.write(\'<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\\/script>\')</script>' if not SITE else ''
@@ -196,7 +197,14 @@ if SITE:
         uisrc[name] = f'/ui/{name}.js?v=' + hashlib.sha1(js.encode('utf-8')).hexdigest()[:8]
 inline = '' if SITE else ''.join('<script>' + js + '</script>\n' for _, js in blocks)
 first = t.replace('__UISRC__', json.dumps(uisrc)).replace('__ARROWS__', rd('arrows.json')).replace('__ICONS__', json.dumps(ic)).replace('__SHOTS__', json.dumps(sh)).replace('__AVATAR__', json.dumps({k: v for k, v in av.items() if k not in parts}))
-avatar = '<script>window.__av&&__av(' + json.dumps(parts) + ')</script>\n'
+# the pieces only some outfits need: a file of their own on the site (ui/wardrobe.js), fetched once he is on screen; in the page for a prototype
+late = 'window.__av&&__av(' + json.dumps({k: v for k, v in parts.items() if k in WARDROBE}) + ')'
+avatar = '<script>window.__av&&__av(' + json.dumps({k: v for k, v in parts.items() if k not in WARDROBE}) + ')</script>\n'
+if SITE:
+    open(f'{ROOT}/ui/wardrobe.js', 'w', encoding='utf-8').write(late + '\n')
+    avatar = '<script>window.WARD="/ui/wardrobe.js?v=' + hashlib.sha1(late.encode('utf-8')).hexdigest()[:8] + '"</script>\n' + avatar
+else:
+    avatar += '<script>' + late + '</script>\n'
 body = first + avatar + inline
 
 
