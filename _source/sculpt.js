@@ -197,14 +197,15 @@ const STRAP = [-.1, -.05, 0, .05, .1].map(x => [x, .012, surfZn(x, .012) + .004]
 const SPLIT = .022;
 const fCapFront = p => { const c = toCap(p); return Math.max(crownP(p, c) - .003, SPLIT - c[2]); };
 const fCapBack = p => { const c = toCap(p); let d = smax(Math.max(crownP(p, c), c[2] - SPLIT + .002), -ARCH(c), .006); for (let i = 0; i < 4; i++) d = Math.min(d, capS(c, STRAP[i], STRAP[i + 1], .0085)); return d; };
-const BRIM_Z = surfZ(0, .004) - .04;
+/* the brim: half an oval that leaves the crown along its sides, arched across and dipping a little, with a rounded edge.
+   The page tucks the hair under it with the same shape (see STRAND in walk-template.html: keep both in step) */
+const BRIM = { z: .1, a: .162, b: .19 };
 function fBrim(p) {
-  const c = toCap(p), x = c[0], z = c[2] - BRIM_Z;
-  const y = c[1] - (.006 - 1.45 * x * x - .1 * Math.max(0, c[2] - BRIM_Z - .03));
-  const e = (len(x / .16, z / .168) - 1) * .16;
-  let d = Math.max(e, Math.abs(y) - .0055);
-  d = Math.max(d, BRIM_Z - .04 - c[2]);
-  return d - .0045;
+  const c = toCap(p), x = c[0], z = c[2] - BRIM.z, { a, b } = BRIM;
+  const y = (c[1] - (.006 - 1.45 * x * x - .1 * Math.max(0, z - .1))) / Math.hypot(1, 2.9 * x);
+  const k = len(x / a, z / b), e = k * (k - 1) / (len(x / (a * a), z / (b * b)) || 1);
+  const R = .007, u = Math.max(e, -z) + R, v = Math.abs(y) - .0095 + R;
+  return Math.min(Math.max(u, v), 0) + len(Math.max(u, 0), Math.max(v, 0)) - R;
 }
 const ROPE = [0, .052, .1, .14].map(x => { const y = .011 - .18 * x * x; return [x, y, surfZ(x, y) + .007]; });
 function fRope(p) {
@@ -478,7 +479,7 @@ const PARTS = {
   brows: () => build('brows', fBrows, fHeadAll, [-.13, .19, .11], [.13, .27, .2], .0032, fHead),
   capFront: () => build('capFront', fCapFront, fHeadAll, HB[0], HB[1], .0066, fHead),
   capBack: () => build('capBack', fCapBack, fHeadAll, HB[0], HB[1], .0066, p => Math.min(fHead(p), fTufts(p))),
-  brim: () => build('brim', fBrim, fHeadAll, HB[0], HB[1], .0058, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
+  brim: () => build('brim', fBrim, fHeadAll, [-.19, .1, -.31], [.19, .27, -.06], .005, p => Math.min(fHead(p), fCapFront(p), fCapBack(p))),
   rope: () => build('rope', fRope, fHeadAll, HB[0], HB[1], .0036),
   tee: () => build('tee', fTee, fTee, [-.47, -.1, -.22], [.47, .66, .22], .0122),
   jeans: () => build('jeans', fJeans, fJeans, [-.31, -.86, -.22], [.31, .16, .22], .0118),

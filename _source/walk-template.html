@@ -208,12 +208,12 @@ const FNRM='\nvec3 fnv(vec3 p,vec3 n){vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(
 function faceV(s,k){Object.assign(s.uniforms,FACE);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+WARP[1]+'\n'+WARP[k]+FNRM).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=fnv(position,objectNormal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=fw(position);')}
 /* hair: fine strands painted along the way it grows (the beard down to the chin, the tuft across the forehead, the rest down from the crown), darker
    between clumps and lighter where the sun would have bleached it. No specks here: on hair they look like dust */
-const STRAND=`{vec3 p=vClay;float hd=p.y-uHat.x-uHat.y*p.z;if(hd>uHat.z&&hd<uHat.w)discard;float b=smoothstep(.15,.115,p.y)*smoothstep(-.04,.0,p.z),t=smoothstep(.07,.1,p.z)*smoothstep(.25,.27,p.y),a=atan(p.x,p.z+.02),
+const STRAND=`{vec3 p=vClay;float hd=p.y-uHat.x-uHat.y*p.z;if(hd>uHat.z&&hd<uHat.w)discard;if(uHat.w<0.){vec2 q=vec2(p.y-.252,-p.z-.004);q=vec2(q.x*.95534+q.y*.29552,q.y*.95534-q.x*.29552);if(q.y>.134&&length(vec2(p.x/.162,(q.y-.1)/.19))<1.01&&q.x>.006-1.45*p.x*p.x-.1*max(0.,q.y-.2))discard;}float b=smoothstep(.15,.115,p.y)*smoothstep(-.04,.0,p.z),t=smoothstep(.07,.1,p.z)*smoothstep(.25,.27,p.y),a=atan(p.x,p.z+.02),
  k=atan(p.x,-p.z),sb=atan(a*.15,p.y+.17)*44.+vn(p*21.)*2.6,st=(p.y+.5*p.x*p.x+.35*p.z)*230.,sr=(k+.9*p.y)*30.+vn(p*17.)*2.4;
  float n=0.;if(b>0.)n+=b*(vn(vec3(sb*1.,p.y*14.,3.))*.55+vn(vec3(sb*2.6,p.y*22.,9.))*.45);if(b<1.){float q=vn(vec3(sr,p.y*13.,5.))*.55+vn(vec3(sr*2.4,p.y*20.,2.))*.45;if(t>0.)q=mix(q,vn(vec3(st,p.x*13.,7.))*.55+vn(vec3(st*2.3,p.x*20.,1.))*.45,t);n+=(1.-b)*q;}
  diffuseColor.rgb*=mix(vec3(.74,.71,.7),vec3(1.3,1.25,1.18),smoothstep(.2,.8,n))*(.9+.2*vn(p*9.));}`;
-/* what a hat leaves of it: between uHat.z and uHat.w above the plane of the hat's edge (height uHat.x at the ears, rising uHat.y forwards) hair is not drawn */
-const HAT={uHat:{value:new THREE.Vector4(0,0,9,9)}},HATS={winter:[.25,.309,0,9],knight:[.25,.309,0,9],beach:[.3,.224,0,9],sport:[.262,.309,-.017,.017]};
+/* what a hat leaves of it: between uHat.z and uHat.w above the plane of the hat's edge (height uHat.x at the ears, rising uHat.y forwards) hair is not drawn; with the cap (uHat.w below 0), none above its brim */
+const HAT={uHat:{value:new THREE.Vector4(0,0,9,9)}},HATS={cap:[0,0,9,-1],winter:[.25,.309,0,9],knight:[.25,.309,0,9],beach:[.3,.224,0,9],sport:[.262,.309,-.017,.017]};
 function clay(m){const U=m.userData,fab=U.fab,two=U.two||U.cut;m.onBeforeCompile=s=>{Object.assign(s.uniforms,LIT);if(U.hair)Object.assign(s.uniforms,HAT);if(U.face)faceV(s,U.face);if(two)Object.assign(s.uniforms,two);
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vClay;'+(two?'\nattribute vec2 zone;varying vec2 vZone;':'')).replace('#include <begin_vertex>','#include <begin_vertex>\nvClay=position;'+(two?'vZone=zone;':''));
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRoom;uniform float uBnc,uRim;'+(U.hair?'uniform vec4 uHat;':'')+(U.two?'uniform vec3 uSlv,uHem;varying vec2 vZone;':U.cut?'uniform float uCut;varying vec2 vZone;':''))
@@ -493,7 +493,7 @@ function dress(i){const f=FITS[i],put=(m,h)=>m.color.copy(C(h||SKIN)),has=n=>CLO
  const top=f.sleeve===0&&has('tank')?'tank':f.arm&&has('teeL')?'teeL':'tee',bare=(!f.shin||shortsOn)&&has('shorts')&&has('legs'),low=bare?'shorts':'jeans',denim=!!f.denim&&!bare;
  for(const k in CLOTH)CLOTH[k].visible=k===top||k===low||(k==='arms'&&top!=='teeL')||(k==='legs'&&bare);
  put(teeS,f.top);SLV.uSlv.value.copy(C(f.arm||f.top));SLV.uHem.value.copy(C(f.hem||f.top));CUT.uCut.value=top==='tank'?-1:.09;put(handS,f.hand);legS.color.copy(C(denim?'#FFFFFF':f.leg));legS.map=denim?denimTx:plainTx;
- put(shoeS,f.shoe);put(soleS,f.sole);capBits.forEach(m=>{m.visible=!!f.cap});{const hat=f.cap?null:HATS[[].concat(f.wear||[]).find(w=>HATS[w])];HAT.uHat.value.fromArray(hat||[0,0,9,9]);const bare=!f.cap&&!!AV.hairTop;hairFull.visible=bare;hairTop.visible=!f.cap&&!bare}
+ put(shoeS,f.shoe);put(soleS,f.sole);capBits.forEach(m=>{m.visible=!!f.cap});{const hat=f.cap?HATS.cap:HATS[[].concat(f.wear||[]).find(w=>HATS[w])];HAT.uHat.value.fromArray(hat||[0,0,9,9]);const bare=!f.cap&&!!AV.hairTop;hairFull.visible=bare;hairTop.visible=!f.cap&&!bare}
  const on=[].concat(f.wear||[]);for(const k in WEAR)WEAR[k].forEach(m=>{m.visible=on.includes(k)});deco.visible=!!f.art&&!!decoG[top];if(decoG[top])deco.geometry=decoG[top];if(f.art)deco.material.map=art(f.art)}
 dress(0);
 av.traverse(o=>{if(o.isMesh)o.castShadow=true});
