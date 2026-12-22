@@ -261,8 +261,9 @@ body{background:var(--ink);color:var(--ink);font-family:var(--display);overflow:
 /* an app's real screen (402x874 points), placed each frame on its 3D phone and seen through the glass */
 .scr{position:fixed;left:0;top:0;width:402px;height:874px;transform-origin:0 0;transform:translate(-300vw,0);pointer-events:none;visibility:hidden;overflow:hidden;background:#000;will-change:transform;contain:strict}
 #scr .tvx{position:relative;width:402px;min-width:0;height:874px;zoom:1;transform-origin:0 0}
-#scr .tvx .ip{position:absolute;left:0;top:0;transform:none;border-radius:0;transition:opacity .4s ease}
-#scr .tvx .ip.off{opacity:0}
+#scr .tvx .ip{position:absolute;left:0;top:0;transform:none;border-radius:0;transition:opacity .4s ease,visibility 0s}
+/* the screen that is not showing is not painted at all */
+#scr .tvx .ip.off{opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s}
 .scr .isl{position:absolute;left:138px;top:12px;width:126px;height:37px;border-radius:19px;background:#000;z-index:60}
 #dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;display:none}
 .mono{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
@@ -952,28 +953,38 @@ function slab(img,h,r){const a=img.naturalWidth/img.naturalHeight,cw=Math.min(64
 /* ---------- a real HTML page (402x874 points) on a 3D phone: painted at the size it is seen, so its text stays sharp, then tilted onto the screen's four corners ---------- */
 function domScreen(el,PW0,PH0){PW0=PW0||402;PH0=PH0||874;const inner=el.firstChild,P=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];let vis=false,z=1,zt=0;
  const hide=()=>{if(vis){vis=false;el.style.visibility='hidden';el.style.transform='translate(-300vw,0)'}};
- return(m,cam,W,H,on)=>{if(!m||!on||!m.parent){hide();return}const w=m.userData.w/2,h=m.userData.h/2;
+ return(m,cam,W,H,on)=>{if(m)m.userData.out=true;if(!m||!on||!m.parent){hide();return}const w=m.userData.w/2,h=m.userData.h/2;
   P[0].set(-w,h,0);P[1].set(w,h,0);P[2].set(w,-h,0);P[3].set(-w,-h,0);let lo=1e9,hi=-1e9;
   for(const q of P){q.applyMatrix4(m.matrixWorld).project(cam);if(q.z>1||q.z<-1){hide();return}q.x=(q.x+1)/2*W;q.y=(1-q.y)/2*H;lo=Math.min(lo,q.x);hi=Math.max(hi,q.x)}
   if(hi<-40||lo>W+40){hide();return}
   const x0=P[0].x,y0=P[0].y,x1=P[1].x,y1=P[1].y,x2=P[2].x,y2=P[2].y,x3=P[3].x,y3=P[3].y,dx1=x1-x2,dx2=x3-x2,sx=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,sy=y0-y1+y2-y3,
    den=dx1*dy2-dx2*dy1;if(Math.abs(den)<1e-6){hide();return}
-  const pz=Math.hypot(x1-x0,y1-y0)/PW0,now=performance.now();if(!zt||(Math.abs(pz-z)>z*.1&&now-zt>450)){z=Math.max(.08,Math.min(1.5,pz));zt=now;el.style.width=PW0*z+'px';el.style.height=PH0*z+'px';inner.style.transform='scale('+z.toFixed(4)+')'}
+  /* painted once, at the size it has when he has arrived: following the phone as it swells would mean painting it again */
+  const pz=m.userData.w*H/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(.5,cam.position.z-m.matrixWorld.elements[14]))/PW0,nz=Math.max(.08,Math.min(1.5,pz));if(!zt||Math.abs(nz-z)>z*.1){z=nz;zt=1;el.style.width=PW0*z+'px';el.style.height=PH0*z+'px';inner.style.transform='scale('+z.toFixed(4)+')'}
   const Wd=PW0*z,Hd=PH0*z,g=(sx*dy2-dx2*sy)/den,k=(dx1*sy-sx*dy1)/den,A=x1-x0+g*x1,B=x3-x0+k*x3,D=y1-y0+g*y1,E=y3-y0+k*y3,f=n=>+n.toFixed(6);
   el.style.transform='matrix3d('+[f(A/Wd),f(D/Wd),0,f(g/Wd),f(B/Hd),f(E/Hd),0,f(k/Hd),0,0,1,0,f(x0),f(y0),0,1].join(',')+')';
-  if(!vis){vis=true;el.style.visibility='visible'}}}
+  m.userData.out=false;if(!vis){vis=true;el.style.visibility='visible'}}}
 /* ---------- the recreations: each arrives in its own block further down the page, once the walk has started, and is fitted to its device then ---------- */
 const UIDOM={},LATER=[];window.__ui=(name,make)=>{LATER.push([name,make])};
 /* on the site each recreation is a file of its own (UISRC), asked for only once he is there and it is the room he is in, the next one either way, or the one
    he is heading for: nobody downloads the screens of rooms they never walk to. In a one-file prototype UISRC is empty and they follow in the page itself */
-const UISRC={"trovelo": "/ui/trovelo.js?v=9a1b070e", "dimmly": "/ui/dimmly.js?v=d1739ead", "percha": "/ui/percha.js?v=f2215498", "solid": "/ui/solid.js?v=9373a774", "gridborne": "/ui/gridborne.js?v=8c15991f", "dummo": "/ui/dummo.js?v=8d914a75", "takekit": "/ui/takekit.js?v=710b5de6"},UIW={},wantUI=k=>{if(!k||UIW[k]||!UISRC[k])return;UIW[k]=1;const e=document.createElement('script');e.src=UISRC[k];e.async=true;e.onerror=()=>{UIW[k]=0;e.remove()};document.head.append(e)};
+/* a browser needs several frames' time to paint one of these pages, so while he walks the phones show a still picture of its first moment (UISTILL, made by
+   stills.swift), and the page itself takes over once he has stopped in its room. It stays on its phone as he leaves, until the phone is out of sight */
+const UISTILL={"trovelo": "/ui/trovelo.webp?v=b421389e", "dimmly": "/ui/dimmly.webp?v=58d4e496", "percha": "/ui/percha.webp?v=88be86a9", "solid": "/ui/solid.webp?v=3b9328e6", "gridborne": "/ui/gridborne.webp?v=3b581f17", "dummo": "/ui/dummo.webp?v=7aa162fe", "takekit": "/ui/takekit.webp?v=5526f80a"},STILL={},wantStill=k=>{if(STILL[k]||!UISTILL[k])return;const im=new Image(),o=STILL[k]={tx:null};im.src=UISTILL[k];
+ im.decode().then(()=>{const tx=new THREE.Texture(im);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;tx.needsUpdate=true;tx.keep=1;renderer.initTexture(tx);o.tx=tx}).catch(()=>{})};
+const UISRC={"trovelo": "/ui/trovelo.js?v=9a1b070e", "dimmly": "/ui/dimmly.js?v=d1739ead", "percha": "/ui/percha.js?v=f2215498", "solid": "/ui/solid.js?v=9373a774", "gridborne": "/ui/gridborne.js?v=8c15991f", "dummo": "/ui/dummo.js?v=8d914a75", "takekit": "/ui/takekit.js?v=710b5de6"},UIW={},wantUI=k=>{if(!k||UIW[k]||!UISRC[k])return;UIW[k]=1;wantStill(k);const e=document.createElement('script');e.src=UISRC[k];e.async=true;e.onerror=()=>{UIW[k]=0;e.remove()};document.head.append(e)};
 /* the device: a real phone body (or a laptop for wide shots) whose screen plays the slides */
 function rrShape(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
-function device(imgs,h,wide,vsrc,dom){const a=dom?(dom.a||402/874):imgs[0].naturalWidth/imgs[0].naturalHeight,w=h*a,g=new THREE.Group(),bz=wide?.024:.034,D=wide?.026:.085,R=wide?.045:w*.19,
+function device(imgs,h,wide,vsrc,dom,ui){const a=dom?(dom.a||402/874):imgs[0].naturalWidth/imgs[0].naturalHeight,w=h*a,g=new THREE.Group(),bz=wide?.024:.034,D=wide?.026:.085,R=wide?.045:w*.19,
   frame=new THREE.MeshStandardMaterial({color:C('#1C1C22'),roughness:.32,metalness:.75});
  const body=new THREE.Mesh(new THREE.ExtrudeGeometry(rrShape(w+bz*2,h+bz*2,R+bz),{depth:D,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:3,curveSegments:10}),frame);body.position.z=-D/2;body.castShadow=true;g.add(body);
  const cw=wide?860:416,ch=Math.round(cw/a),c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;
  const screen=dom?new THREE.Mesh(new THREE.ShapeGeometry(rrShape(w,h,wide?w*.012:w*.154),14),new THREE.MeshBasicMaterial({color:0,opacity:0,blending:THREE.NoBlending})):new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.5}));screen.position.z=D/2+.016;screen.userData.w=w;screen.userData.h=h;g.add(screen);if(dom)dom.mesh=screen;
+ /* the still lies just in front of the page's window and leaves once the page behind it has had a few frames to be painted */
+ let pic=null,seen=0,warmed=0;const stillOn=on=>{const s=dom&&STILL[ui];if(!s||!s.tx){dom.live=true;return}
+  if(!pic){const pg=screen.geometry.clone(),p=pg.attributes.position,uv=pg.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/h+.5);pic=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:s.tx}));pic.position.z=screen.position.z+.001;g.add(pic)}
+  if(warmed<3&&++warmed){const c=warmed===3;if(warmed!==2)g.traverse(o=>{o.frustumCulled=c})}/* drawn once out of sight, so the graphics card has it before he walks in */
+  if(on)seen++;else if(screen.userData.out)seen=0;dom.live=seen>0;pic.visible=seen<5};
  if(!wide)[[1,.16,.2],[-1,.2,.09],[-1,.07,.09]].forEach(([sd,yy,ln])=>g.add(box(.02,h*ln,.03,frame,sd*(w/2+bz+.006),h*yy,0)));
  else{/* a MacBook seen from the front: an aluminium lid with a black glass face; on a wide screen, the base too — a thin aluminium slab, a little nose-down so its keyboard shows */
   const al=new THREE.MeshStandardMaterial({color:C('#C9CCD2'),roughness:.42,metalness:.7});body.material=al;
@@ -1001,7 +1012,7 @@ function device(imgs,h,wide,vsrc,dom){const a=dom?(dom.a||402/874):imgs[0].natur
  let vid=null,vok=false;
  const paintV=()=>{x.clearRect(0,0,cw,ch);x.save();x.beginPath();if(x.roundRect)x.roundRect(0,0,cw,ch,cw*(wide?.035:.15));else x.rect(0,0,cw,ch);x.clip();const vw=vid.videoWidth||cw,vh=vid.videoHeight||ch,s=Math.max(cw/vw,ch/vh);x.drawImage(vid,(cw-vw*s)/2,(ch-vh*s)/2,vw*s,vh*s);
   if(!wide){x.fillStyle='#000';const iw=cw*.3,ih=cw*.085;x.beginPath();if(x.roundRect)x.roundRect((cw-iw)/2,cw*.035,iw,ih,ih/2);else x.rect((cw-iw)/2,cw*.035,iw,ih);x.fill()}x.restore();tx.needsUpdate=true;dots.forEach(d=>{d.visible=false})};
- const tick=(dt,active)=>{if(dom){dom.tick(dt,active);dots.forEach((d,k)=>{d.material=k===dom.sc?on:off});return}
+ const tick=(dt,active)=>{if(dom){stillOn(active);if(active||screen.userData.out!==false)dom.tick(dt,active);/* back to its start only once out of sight: that is a repaint too */dots.forEach((d,k)=>{d.material=k===dom.sc?on:off});return}
   if(vsrc){if(active&&!vid){vid=document.createElement('video');vid.muted=true;vid.loop=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.setAttribute('muted','');vid.preload='auto';vid.addEventListener('playing',()=>{vok=true});vid.addEventListener('error',()=>{vsrc=null;vok=false});vid.src=vsrc;vid.play().catch(()=>{})}
    if(vid&&vsrc){if(active){if(vid.paused)vid.play().catch(()=>{});if(vok){paintV();return}}else if(vok&&!vid.paused){vid.pause();try{vid.currentTime=0}catch(e){}dots.forEach(d=>{d.visible=true});paint()}}}
   if(nx>=0){p=Math.min(1,p+dt/.5);if(p>=1){cur=nx;nx=-1;p=0}paint()}else if(active){timer+=dt;if(timer>2.9)next()}else if(cur!==0||timer){cur=0;timer=0;paint()}};
@@ -1049,9 +1060,9 @@ function mountain(){const n=ABOUT.length,x0=-1.7*PW,x1=(n+.7)*PW,nx=Math.ceil((x
   cab.position.set((xa+xb)/2,cy((xa+xb)/2),LIFTZ);cab.rotation.z=Math.atan2(cy(xb)-cy(xa),xb-xa)-Math.PI/2;mtn.add(cab);
   for(let i=-1;i<n-2;i++){const x=(i+.5)*PW,yb=hgt(x),hh=cy(x)+.12-yb,pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,hh,10),dark);pole.position.set(x,yb+hh/2,-1.45);pole.castShadow=true;mtn.add(pole);mtn.add(box(.09,.07,.5,dark,x,cy(x)+.1,-1.25))}
   chairs=[];if(!Pm)for(let k=0;k<4;k++){const c=mkChair();c.userData.x=xa+(xb-xa)*(k+.35)/4;c.position.set(c.userData.x,cy(c.userData.x),LIFTZ);mtn.add(c);chairs.push(c)}}}
-const junk=g=>{g.traverse(o=>{if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();o.geometry.dispose()}});scene.remove(g)};
+const junk=g=>{g.traverse(o=>{if(o.material){if(o.material.map&&!o.material.map.keep)o.material.map.dispose();o.material.dispose();o.geometry.dispose()}});scene.remove(g)};
 /* a room's floating device: its recreation if that has arrived, its stand-in shot until then */
-function mkDev(s,i){const dom=s.ui&&UIDOM[s.ui]||null,ok=s.sm&&s.sm.naturalWidth;if(!dom&&!ok)return null;const a=ok?s.sm.naturalWidth/s.sm.naturalHeight:dom.a||402/874,side=Pm&&a<=1.2;let h=Pm?(side?2.2:1.36):2.5;const mw=Pm?PW*.8:a>1.2?PW*.385:PW*.34;if(h*a>mw)h=mw/a;if(CK&&side)h=Math.min(h,TOP-1.07);const dv=device(s.shots,h,a>1.2,s.v,dom),g=dv.g;g.position.set(i*PW+(Pm?(side?-.5:0):PW*(a>1.2?.283:.29)),Pm?Math.min(side?2.17:2.62,CK?TOP-.02-h/2:9):a>1.2?1.82:1.74,a>1.2&&!Pm?-.84:-.42);scene.add(g);return{g,i,y:g.position.y,ry:Pm?(side?.2:-.16):a>1.2?-.03:-.3,sw:a>1.2&&!Pm?.025:.06,tn:a>1.2&&!Pm?.07:.35,k:0,phone:1,dev:dv}}
+function mkDev(s,i){const dom=s.ui&&UIDOM[s.ui]||null,ok=s.sm&&s.sm.naturalWidth;if(!dom&&!ok)return null;const a=ok?s.sm.naturalWidth/s.sm.naturalHeight:dom.a||402/874,side=Pm&&a<=1.2;let h=Pm?(side?2.2:1.36):2.5;const mw=Pm?PW*.8:a>1.2?PW*.385:PW*.34;if(h*a>mw)h=mw/a;if(CK&&side)h=Math.min(h,TOP-1.07);const dv=device(s.shots,h,a>1.2,s.v,dom,s.ui),g=dv.g;g.position.set(i*PW+(Pm?(side?-.5:0):PW*(a>1.2?.283:.29)),Pm?Math.min(side?2.17:2.62,CK?TOP-.02-h/2:9):a>1.2?1.82:1.74,a>1.2&&!Pm?-.84:-.42);scene.add(g);return{g,i,y:g.position.y,ry:Pm?(side?.2:-.16):a>1.2?-.03:-.3,sw:a>1.2&&!Pm?.025:.06,tn:a>1.2&&!Pm?.07:.35,k:0,phone:1,dev:dv}}
 /* a recreation has just arrived: its room's device is made again around it (elsewhere than home, the next build picks it up) */
 function attach(n){if(WORLD!=='home')return;const i=ST.findIndex(s=>s.ui===n);if(i<0)return;const k=extras.findIndex(e=>e.phone&&e.i===i),old=k>=0?extras[k]:null;if(old)junk(old.g);const e=mkDev(ST[i],i);if(old){if(e){e.k=old.k;extras[k]=e}else extras.splice(k,1)}else if(e)extras.push(e)}
 function build(){for(const k in UIDOM)if(UIDOM[k])UIDOM[k].mesh=null;extras.forEach(e=>junk(e.g));extras=[];while(world.children.length){const m=world.children.pop();if(m.material.map)m.material.map.dispose();m.material.dispose();m.geometry.dispose()}
@@ -1133,7 +1144,7 @@ function frame(t){requestAnimationFrame(frame);const dt=clamp((t-last)/1000||.01
  const vmax=ride?6.6+3.2*sk+(press?3.4:0):6.6+11.4*sk,want=clamp((goal-X)*3.3,-vmax,vmax);vx+=(want-vx)*Math.min(1,dt*(7-3*sk));X+=vx*dt;const sp=Math.abs(vx),gy=ride?hgt(X):0;
  amt+=((sp>.1?Math.min(1,.5+sp/6):0)-amt)*Math.min(1,dt*9);phi+=sp*dt*4.1;
  const idx=clamp(Math.round(X/PW),0,n-1),s=ST[idx],off=Math.abs(X-stopX(idx));
- if(WORLD==='home'&&av.visible){wantUI(ST[clamp(Math.round(goal/PW),0,n-1)].ui);if(sk<.5)for(let k=idx-1;k<=idx+1;k++)wantUI(ST[k]&&ST[k].ui)}
+ if(WORLD==='home'&&av.visible){wantUI(ST[clamp(Math.round(goal/PW),0,n-1)].ui);if(still>.5)for(let k=idx-1;k<=idx+1;k++)wantUI(ST[k]&&ST[k].ui)}
 camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:0;
  act+=((still>.28?1:0)-act)*Math.min(1,dt*5);zone+=((off<PW*.42?1:0)-zone)*Math.min(1,dt*6);
  const ft=sp>.16?Math.sign(vx)*(1.04-.8*sk):(still>.12?0:face);face+=(ft-face)*Math.min(1,dt*8);
@@ -1280,15 +1291,17 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
  setFace(T,dt,{kind,act,sp,idl,meg,ride,s});swing(T,dt);
  if(hole.visible)hole.userData.sw.rotation.z+=dt*4.5;
  if(ride&&chairs.length){const H=LIFTH(),xa=-.5*PW,xb=(ABOUT.length-2.5)*PW;for(const c of chairs){c.userData.x-=.6*dt;if(c.userData.x<xa)c.userData.x=xb;c.position.set(c.userData.x,-.34*c.userData.x+H,LIFTZ)}}
- for(const e of extras){if(e.dev)e.dev.tick(dt,e.i===idx&&act>.25&&!tr);e.k+=((e.i===idx?Math.max(act,.35):0)-e.k)*Math.min(1,dt*5);e.g.position.y=e.y+Math.sin(T*1.3+e.i)*(e.phone?.045:.03);e.g.rotation.y=e.ry+Math.sin(T*.9+e.i*2)*(e.sw||.06)+(1-e.k)*(e.phone?e.tn:-.5);e.g.rotation.z=(e.phone?.05:-.06)+Math.sin(T*1.1+e.i)*.015;e.g.scale.setScalar(.86+.14*e.k)}
+ for(const e of extras){if(e.dev)e.dev.tick(dt,e.i===idx&&act>.25&&still>.28&&!tr);/* still: act takes a moment to fall, and he may be in the next room by then */e.k+=((e.i===idx?Math.max(act,.35):0)-e.k)*Math.min(1,dt*5);e.g.position.y=e.y+Math.sin(T*1.3+e.i)*(e.phone?.045:.03);e.g.rotation.y=e.ry+Math.sin(T*.9+e.i*2)*(e.sw||.06)+(1-e.k)*(e.phone?e.tn:-.5);e.g.rotation.z=(e.phone?.05:-.06)+Math.sin(T*1.1+e.i)*.015;e.g.scale.setScalar(.86+.14*e.k)}
  /* camera */
  const cx=X-camO+vx*(Pm?.035:.1),dz=dist*(window.__zk||1),ly=window.__ly||lookY;lc+=((tr&&tr.lift?(Pm?1.7:1.3):0)-lc)*Math.min(1,dt*4);cam.position.set(cx+(window.__ox||0),ly+dz*.1+gy+lc,.6+dz);cam.lookAt(cx,ly+gy+lc,.2);
  cam.updateMatrixWorld();{const els=hotEl.children,on=els.length>0&&!tr&&mo<.05&&Math.abs(X-els[0]._i*PW)<PW*.55;hotEl.hidden=!on;
   if(on){const w=cv.clientWidth,hh=cv.clientHeight;for(const e of els){const h=e._h,s=ST[e._i],x0=e._i*PW+(h.x/s.hitW-.5)*PW,y0=YB+WH-h.y/S;V1.set(x0,y0,-1).project(cam);V2.set(x0+h.w/s.hitW*PW,y0-h.h/S,-1).project(cam);
    const l=(V1.x*.5+.5)*w-5,tp=(-V1.y*.5+.5)*hh-2;e.style.left=l+'px';e.style.top=tp+'px';e.style.width=((V2.x*.5+.5)*w+5-l)+'px';e.style.height=((-V2.y*.5+.5)*hh+2-tp)+'px'}}}
- renderer.render(scene,cam);for(const k in UIDOM)if(UIDOM[k])UIDOM[k].place(cam,cv.clientWidth,cv.clientHeight,WORLD==='home');
+ renderer.render(scene,cam);
+ for(const k in UIDOM)if(UIDOM[k])UIDOM[k].place(cam,cv.clientWidth,cv.clientHeight,WORLD==='home'&&UIDOM[k].live);
  if(!window.__f1)window.__f1=performance.now();
- if(LATER.length&&++warm>2){const [n,mk]=LATER.shift();let o=null;try{o=mk(domScreen)}catch(e){window.__uierr=(window.__uierr||'')+n+': '+e+'\n'}if(o){UIDOM[n]=o;attach(n);(window.__uit=window.__uit||{})[n]=Math.round(performance.now())}}}
+ /* one that arrives mid-walk is put together once he stops, unless it is for the room he is in or walking to */
+ const q=still>.5?0:LATER.findIndex(l=>l[0]===ST[cur].ui||l[0]===ST[clamp(Math.round(goal/PW),0,ST.length-1)].ui);if(LATER.length&&q>=0&&++warm>2){const [n,mk]=LATER.splice(q,1)[0];let o=null;try{o=mk(domScreen)}catch(e){window.__uierr=(window.__uierr||'')+n+': '+e+'\n'}if(o){UIDOM[n]=o;attach(n);(window.__uit=window.__uit||{})[n]=Math.round(performance.now())}}}
 let warm=0;
 new ResizeObserver(fit).observe(cv);
 /* an address that names a room (…/#dimmly, …/#contact) starts the walk there, which is how the Privacy and Support pages lead back; …/#menu opens the menu */

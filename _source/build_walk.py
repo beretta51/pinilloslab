@@ -187,7 +187,7 @@ WARDROBE = ('teeL', 'tank', 'shorts', 'legs', 'hairTop')
 GUARD = '<script>window.THREE||document.write(\'<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\\/script>\')</script>' if not SITE else ''
 t = t.replace('/*__FONTS__*/', rd('fonts.css')).replace('<!--__THREEGUARD__-->', GUARD)
 # the recreations: in the page itself for a prototype; on the site, files of their own under /ui/, named in UISRC and fetched as he gets near
-uisrc = {}
+uisrc, still = {}, {}
 if SITE:
     os.makedirs(f'{ROOT}/ui', exist_ok=True)
     for old in os.listdir(f'{ROOT}/ui'):
@@ -195,8 +195,13 @@ if SITE:
     for name, js in blocks:
         open(f'{ROOT}/ui/{name}.js', 'w', encoding='utf-8').write(js + '\n')
         uisrc[name] = f'/ui/{name}.js?v=' + hashlib.sha1(js.encode('utf-8')).hexdigest()[:8]
+        # its still picture, shown on the phone while he walks (stills.swift makes them)
+        if os.path.exists(f'{S}/stills/{name}.webp'):
+            pic = open(f'{S}/stills/{name}.webp', 'rb').read()
+            open(f'{ROOT}/ui/{name}.webp', 'wb').write(pic)
+            still[name] = f'/ui/{name}.webp?v=' + hashlib.sha1(pic).hexdigest()[:8]
 inline = '' if SITE else ''.join('<script>' + js + '</script>\n' for _, js in blocks)
-first = t.replace('__UISRC__', json.dumps(uisrc)).replace('__ARROWS__', rd('arrows.json')).replace('__ICONS__', json.dumps(ic)).replace('__SHOTS__', json.dumps(sh)).replace('__AVATAR__', json.dumps({k: v for k, v in av.items() if k not in parts}))
+first = t.replace('__UISRC__', json.dumps(uisrc)).replace('__UISTILL__', json.dumps(still)).replace('__ARROWS__', rd('arrows.json')).replace('__ICONS__', json.dumps(ic)).replace('__SHOTS__', json.dumps(sh)).replace('__AVATAR__', json.dumps({k: v for k, v in av.items() if k not in parts}))
 # the pieces only some outfits need: a file of their own on the site (ui/wardrobe.js), fetched once he is on screen; in the page for a prototype
 late = 'window.__av&&__av(' + json.dumps({k: v for k, v in parts.items() if k in WARDROBE}) + ')'
 avatar = '<script>window.__av&&__av(' + json.dumps({k: v for k, v in parts.items() if k not in WARDROBE}) + ')</script>\n'
