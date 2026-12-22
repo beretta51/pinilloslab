@@ -581,6 +581,8 @@ const floorCol=s=>{if(s.c==='#0B0B10')return'rgb(27,27,35)';const v=parseInt(s.c
 function floorTex(s,ed){const c=document.createElement('canvas');c.width=640;c.height=896;const x=c.getContext('2d');x.fillStyle=floorCol(s);x.fillRect(0,0,640,896);finish(x,640,896,s.o!==INK,320,170,ed);
  const g=x.createLinearGradient(0,0,0,70);g.addColorStop(0,'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,640,70);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
 function wrap(x,t,X,Y,maxW,lh,maxLines){const w=t.split(' ');let line='',n=0;for(const q of w){const tr=line?line+' '+q:q;if(x.measureText(tr).width>maxW&&line){x.fillText(line,X,Y+n*lh);n++;line=q;if(maxLines&&n>=maxLines)return n}else line=tr}x.fillText(line,X,Y+n*lh);return n+1}
+/* a paragraph in the walls' italic, always whole: at size f0, or as much smaller as it takes for its lines (first to last) to stay within maxH, and a touch smaller if that saves a tiny word from ending up alone */
+function wrapFit(x,t,X,Y,maxW,f0,lead,maxH){let last='',f=f0;const dry={measureText:q=>x.measureText(q),fillText(q){last=q}};for(;;){x.font='italic 400 '+f+'px '+SER;const n=wrap(dry,t,0,0,maxW,0);if(f<f0*.5||(n-1)*lead*f<=maxH+.5&&(last.length>4||f<f0*.84))break;f*=.97}return wrap(x,t,X,Y,maxW,lead*f)}
 function fitFont(x,t,weight,fam,maxPx,maxW){let f=maxPx;x.font=weight+' '+f+'px '+fam;const w=x.measureText(t).width;if(w>maxW){f*=maxW/w;x.font=weight+' '+f+'px '+fam}return f}
 const DISP='"Bricolage Grotesque", Arial, sans-serif',SER='"Instrument Serif", Georgia, serif',MONO='"JetBrains Mono", monospace';
 const hotEl=$('#hot'),V1=new THREE.Vector3(),V2=new THREE.Vector3();
@@ -621,8 +623,7 @@ function footWall(x,s,num,W,Y,U){const SM=['About','Trovelo','Dimmly','Percha','
   lab('SITEMAP',px,3.3,.07);x.font='400 '+(.108*U)+'px '+MONO;SM.forEach((t,k)=>link(t,px+(k%2)*mw*.52,3.13-Math.floor(k/2)*.17,.108*U,to(t)))}
  else{const px=.38*U,half=W/2,lw=half-.8*U-px,rx=half+.75*U,rw=W-rx-.4*U;
   const f=fitFont(x,'Got an idea?','800',DISP,.74*U,lw);x.fillText('Got an idea?',px-f*.04,Y(2.08));fitFont(x,'Reddit me.','italic 400',SER,.46*U,lw);x.fillText('Reddit me.',px,Y(1.62));
-  /* all of it, on any screen: up to four lines beside him, a little smaller if it takes more */
-  const why='No forms, no inbox: Reddit is where I answer fastest, by far.',dry={measureText:t=>x.measureText(t),fillText(){}};let b=.21;do{b-=.01;x.font='italic 400 '+(b*U)+'px '+SER}while(b>.12&&wrap(dry,why,0,0,lw,0)>4);wrap(x,why,px,Y(1.3),lw,1.2*b*U);
+  wrapFit(x,'No forms, no inbox: Reddit is where I answer fastest, by far.',px,Y(1.3),lw,.2*U,1.2,.72*U);
   lab('SITEMAP',rx,2.36,.075);const fs=Math.min(.115*U,rw*.5/8.2);x.font='400 '+fs+'px '+MONO;SM.forEach((t,k)=>link(t,rx+(k%2)*fs*8.6,2.1-Math.floor(k/2)*.19,fs,to(t)))}}
 /* the same wall with nothing written on it: what you see past the first room and past the last one */
 function blankWall(s,ed){const c=document.createElement('canvas');c.width=Math.round(PW*S);c.height=Math.round(WH*S);const x=c.getContext('2d'),W=c.width,Y=u=>(WH-(u-YB))*S;
@@ -636,15 +637,16 @@ function wall(s,i){const c=document.createElement('canvas');c.width=Math.round(P
   /* an app: its name and line at the right of its upright device, above his head (under a wide device: at the left, beside him) */
   if(s.app){const x0=XW(s.wide?-.97:.13),cw=(s.wide?.82:.84)*U,f=fitFont(x,s.big,'800',DISP,.32*U,cw),b=s.wide?1.6:TOP-.04-.74*f/U;x.fillText(s.big,x0-f*.03,Y(b));x.font='italic 400 '+(.16*U)+'px '+SER;wrap(x,s.tag,x0,Y(b-.2),cw,.172*U,3)}
   /* a stop that is only words: the title across the top, the words down the left, beside him */
-  else{const f=fitFont(x,s.big,'800',DISP,.5*U,W-2*px),b=TOP-.04-.74*f/U;x.fillText(s.big,px-f*.04,Y(b));x.font='italic 400 '+(.165*U)+'px '+SER;wrap(x,s.txt,px,Y(b-.27),1.0*U,.196*U,9)}}
+  else{const f=fitFont(x,s.big,'800',DISP,.5*U,W-2*px),b=TOP-.04-.74*f/U;x.fillText(s.big,px-f*.04,Y(b));
+   /* light words that reach the snow need an edge to be read */if(WORLD==='about'&&s.o!==INK){x.shadowColor='rgba(12,12,20,.85)';x.shadowBlur=.05*U}wrapFit(x,s.txt,px,Y(b-.27),1.0*U,.165*U,1.188,1.57*U);x.shadowBlur=0;x.shadowColor='transparent'}}
  else if(Pm){const px=.26*U,mw=W-2*px;
   if(s.app){const f=fitFont(x,s.big,'800',DISP,.54*U,mw);x.fillText(s.big,px-f*.03,Y(3.94));fitFont(x,s.tag,'italic 400',SER,.22*U,mw);x.fillText(s.tag,px,Y(3.66));
    if(!(s.sm&&s.sm.naturalWidth)){x.font='italic 400 '+(.34*U)+'px '+SER;x.globalAlpha=.8;x.fillText('In the workshop.',px,Y(2.7));x.globalAlpha=1}}
-  else{const f=fitFont(x,s.big,'800',DISP,.8*U,mw);x.fillText(s.big,px-f*.04,Y(3.7));x.font='italic 400 '+(.2*U)+'px '+SER;wrap(x,s.txt,px,Y(3.36),mw,.235*U,5)}}
+  else{const f=fitFont(x,s.big,'800',DISP,.8*U,mw);x.fillText(s.big,px-f*.04,Y(3.7));wrapFit(x,s.txt,px,Y(3.36),mw,.2*U,1.175,.94*U)}}
  else{const px=.38*U,half=W/2,lw=half-.8*U-px;
   if(s.app){const f=fitFont(x,s.big,'800',DISP,.8*U,lw);x.fillText(s.big,px-f*.04,Y(2.02));fitFont(x,s.tag,'italic 400',SER,.27*U,lw);x.fillText(s.tag,px,Y(1.6));
    if(!(s.sm&&s.sm.naturalWidth)){fitFont(x,'In the workshop.','italic 400',SER,.44*U,W-half-1.2*U);x.globalAlpha=.8;x.fillText('In the workshop.',half+.75*U,Y(1.9));x.font='italic 400 '+(.26*U)+'px '+SER;x.fillText('Not ready to show yet.',half+.75*U,Y(1.5));x.globalAlpha=1}}
-  else{const f=fitFont(x,s.big,'800',DISP,1.05*U,lw);x.fillText(s.big,px-f*.04,Y(1.82));x.font='italic 400 '+(.25*U)+'px '+SER;wrap(x,s.txt,half+.75*U,Y(2.3),W-half-1.15*U,.3*U,6)}}
+  else{const f=fitFont(x,s.big,'800',DISP,1.05*U,lw);x.fillText(s.big,px-f*.04,Y(1.82));/* on the mountain it starts higher, so its last lines stay off the snow */wrapFit(x,s.txt,half+.75*U,Y(WORLD==='about'?2.72:2.3),W-half-1.15*U,.25*U,1.2,1.5*U)}}
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
 function shadeHex(hex,f){const v=parseInt(hex.slice(1),16);return 'rgb('+Math.round((v>>16)*f)+','+Math.round((v>>8&255)*f)+','+Math.round((v&255)*f)+')'}
 function slab(img,h,r){const a=img.naturalWidth/img.naturalHeight,cw=Math.min(640,img.naturalWidth),ch=Math.round(cw/a),c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.beginPath();if(x.roundRect)x.roundRect(0,0,cw,ch,Math.min(cw,ch)*r);else x.rect(0,0,cw,ch);x.clip();x.drawImage(img,0,0,cw,ch);const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;const g=new THREE.Group(),w=h*a,f=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true}));f.castShadow=true;f.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tx,alphaTest:.5});const bc=document.createElement('canvas');bc.width=bc.height=64;const bx=bc.getContext('2d');bx.fillStyle='#0B0B10';bx.beginPath();if(bx.roundRect)bx.roundRect(0,0,64,64,64*r);else bx.rect(0,0,64,64);bx.fill();const b=new THREE.Mesh(new THREE.PlaneGeometry(w*1.035,h+w*.035),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(bc),transparent:true}));b.position.z=-.035;b.position.x=.02;g.add(b);g.add(f);return g}
@@ -824,7 +826,7 @@ const up=()=>{drag=null;cv.classList.remove('drag')};cv.addEventListener('pointe
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='d')keys.r=1;if(e.key==='ArrowLeft'||e.key==='a')keys.l=1});
 addEventListener('keyup',e=>{if(e.key==='ArrowRight'||e.key==='d')keys.r=0;if(e.key==='ArrowLeft'||e.key==='a')keys.l=0});
 const POSE={none:[0,.1,-.15],wave:[-2.75,.45,-.5],trophy:[-1.35,.3,-.42],phone:[-.85,.05,-1.45],selfie:[-1.9,.32,-.3],curl:[-.25,.1,-1.2],sword:[-1.0,.14,-.78],coins:[-.75,.15,-1.3],balloons:[-2.35,.42,-.55],direct:[-0.123,-0.344,-1.818],dim:[-1.7,.16,-.2],padel:[-.5,.6,-.9],outfit:[0,.9,-.1],suitcase:[.38,.12,-.05],laptop:[-.5,.42,-1.2],free:[-2.9,.55,-.25],desk:[-.45,.1,-1.2]};
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const T=t/1000,n=ST.length;
+function frame(t){requestAnimationFrame(frame);const dt=clamp((t-last)/1000||.016,0,.05);last=t;const T=t/1000,n=ST.length;
  if(!tr&&!menuOpen){if(keys.r){goal+=5.2*dt;touch(t)}if(keys.l){goal-=5.2*dt;touch(t)}}goal=clamp(goal,0,maxX());
  /* a goal that names a room exactly (the rail, the menu, a link) means that room's spot; otherwise he settles on the nearest spot once left alone */
  {const gi=clamp(Math.round(goal/PW),0,n-1);if(Math.abs(goal-gi*PW)<1e-6)goal=stopX(gi);else if(!drag&&t-lastIn>420)goal+=(stopX(gi)-goal)*Math.min(1,dt*6)}
