@@ -348,6 +348,15 @@ body.mo .ctas>*{pointer-events:none}
 @keyframes nudge{0%,55%,100%{transform:none}28%{transform:translateX(5px)}}
 @media (prefers-reduced-motion:reduce){.arw.nx.nudge{animation:none}}
 body.mo .arw{opacity:0;pointer-events:none}
+/* a phone on its side: thin bars, and the buttons stacked at the right edge, so that he shows whole between the bars (fit() uses the same query) */
+@media (orientation:landscape) and (max-height:480px){
+ .ui{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+ .nav{padding:3px 3px 3px 16px}.brand{font-size:17px}.mbtn{padding:9px 16px}
+ .ctas{align-self:flex-end;flex-direction:column;flex-wrap:nowrap;align-items:stretch;margin-bottom:10px}
+ .ctas .lg{display:none}.ctas .sm{display:inline}.ctas>a,.ctas>button,.ctas>span{font-size:14.5px;padding:10px 16px;text-align:center}
+ .ctas .more{left:auto;right:0;bottom:0;transform:translate(0,10px)}.ctas .more.on{transform:none}
+ .railrow .rail{height:38px}.arw{width:38px;height:38px}.rail button{padding:6px 12px}
+}
 #nogl[hidden]{display:none}
 .ui :is(a,button),#menu :is(a,button),#hot :is(a,button){touch-action:manipulation}
 #nogl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;color:var(--paper);text-align:center}
@@ -870,7 +879,7 @@ addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/inner
 let PW=5.4,WH=4.3,Pm=false,dist=7,lookY=1.6,S=240;const YB=-.3;
 /* on a phone: TOP is the highest point of the wall that shows under the top bar; CK (compact) says the screen is too short for the
    title to sit above everything, as it is in Safari on any iPhone. Then he stands at the right and the words go where there is room. */
-let TOP=9,CK=false;
+let TOP=9,CK=false,LOW=false;/* LOW: a phone on its side */
 /* a matte, lit finish for walls and floors: light from above, shaded side edges, fine grain and the same speckle as the clay */
 const GRAIN=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),d=x.createImageData(128,128);for(let k=0;k<d.data.length;k+=4){const v=Math.random()<.5?255:0;d.data[k]=d.data[k+1]=d.data[k+2]=v;d.data[k+3]=Math.random()*22}x.putImageData(d,0,0);return c})();
 function finish(x,W,H,dk,lx,ly,ed){let g=x.createRadialGradient(lx,ly,0,lx,ly,Math.max(W,H)*.8);g.addColorStop(0,'rgba(255,255,255,'+(dk?.1:.22)+')');g.addColorStop(.55,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,'+(dk?.28:.1)+')');x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -935,7 +944,7 @@ function wall(s,i){const c=document.createElement('canvas');c.width=Math.round(P
  if(s.foot)footWall(x,s,num,W,Y,U);else if(s.court)courtWall(x,s,W,Y,U);
  else if(CK){const px=.2*U,XW=u=>(u+PW/2)*U;
   /* an app: its name and line at the right of its upright device, above his head (under a wide device: at the left, beside him) */
-  if(s.app){const x0=XW(s.wide?-.97:.13),cw=(s.wide?.82:.84)*U,f=fitFont(x,s.big,'800',DISP,.32*U,cw),b=s.wide?1.6:TOP-.04-.74*f/U;x.fillText(s.big,x0-f*.03,Y(b));x.font='italic 400 '+(.16*U)+'px '+SER;wrap(x,s.tag,x0,Y(b-.2),cw,.172*U,3)}
+  if(s.app){const x0=XW(s.wide?-.97:.13),cw=(s.wide?.82:.84)*U,f=fitFont(x,s.big,'800',DISP,.32*U,cw),b=s.wide?Math.min(1.6,TOP-1.77):TOP-.04-.74*f/U;x.fillText(s.big,x0-f*.03,Y(b));x.font='italic 400 '+(.16*U)+'px '+SER;wrap(x,s.tag,x0,Y(b-.2),cw,.172*U,3)}
   /* a stop that is only words: the title across the top, the words down the left, beside him */
   else{const f=fitFont(x,s.big,'800',DISP,.5*U,W-2*px),b=TOP-.04-.74*f/U;x.fillText(s.big,px-f*.04,Y(b));
    /* light words that reach the snow need an edge to be read */if(WORLD==='about'&&s.o!==INK){x.shadowColor='rgba(12,12,20,.85)';x.shadowBlur=.05*U}wrapFit(x,s.txt,px,Y(b-.27),1.0*U,.165*U,1.188,1.57*U);x.shadowBlur=0;x.shadowColor='transparent'}}
@@ -1072,8 +1081,11 @@ function build(){for(const k in UIDOM)if(UIDOM[k])UIDOM[k].mesh=null;extras.forE
  /* the walk has two ends: one more stretch of wall and floor on each, in that room's colour and finish */
  [[-1,ST[0],2],[ST.length,ST[ST.length-1],1]].forEach(([i,s,ed])=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(PW,WH),new THREE.MeshBasicMaterial({map:blankWall(s,ed)}));w.position.set(i*PW,WH/2+YB,-1);world.add(w);
   const f=new THREE.Mesh(new THREE.PlaneGeometry(PW,9),new THREE.MeshBasicMaterial({map:floorTex(s,ed)}));f.rotation.x=-Math.PI/2;f.position.set(i*PW,0,3.5);world.add(f)});hot()}
-function fit(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(w,h,false);cam.aspect=w/h;const wasP=Pm,oldPW=PW,oldTOP=TOP,tan=Math.tan(14*Math.PI/180)*2;Pm=h>w*1.12;
- if(Pm){const vw=2.55,vh=vw/cam.aspect;dist=vh/tan;lookY=vh/2-.5;PW=2.5;WH=Math.max(6,vh+1.2);S=250;TOP=vh-.5-(($('.nav').getBoundingClientRect().bottom||62)+9)/h*vh;CK=TOP<4.35}else{TOP=9;CK=false;const vh=3.55;dist=vh/tan;lookY=1.56;PW=clamp(vh*cam.aspect*.97,4.4,8);WH=4.4;S=PW>6.5?200:236}
+function fit(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;LOW=false;renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(w,h,false);cam.aspect=w/h;const wasP=Pm,oldPW=PW,oldTOP=TOP,tan=Math.tan(14*Math.PI/180)*2;Pm=h>w*1.12;
+ /* the buttons float over the floor in front of him, never over his shoes: b is the strip of screen they take, in px; the camera steps back just enough
+   for what stands on the floor to keep the height it had */
+ if(Pm){const b=($('.railrow').offsetHeight||44)+Math.max(12,h-$('.railrow').getBoundingClientRect().bottom)+12+44+10,vh=(2.55/cam.aspect-.5)/(1-b/h),fl=b/h*vh;dist=vh/tan;lookY=vh/2-fl;PW=vh*cam.aspect-.05;WH=Math.max(6,vh+1.2);S=250;TOP=vh-fl-(($('.nav').getBoundingClientRect().bottom||62)+9)/h*vh;CK=TOP<4.35}else if(matchMedia('(orientation:landscape) and (max-height:480px)').matches){LOW=true;TOP=9;CK=false;const t=$('.nav').getBoundingClientRect().bottom+4,b=h-$('.railrow').getBoundingClientRect().top+6,vh=2.95/(1-(t+b)/h);dist=vh/tan;lookY=vh/2-b/h*vh;PW=clamp(vh*cam.aspect*.97,4.4,8);WH=Math.max(4.4,vh);S=200}
+ else{TOP=9;CK=false;const vh=3.55;dist=vh/tan;lookY=1.56;PW=clamp(vh*cam.aspect*.97,4.4,8);WH=4.4;S=PW>6.5?200:236}
  cam.updateProjectionMatrix();if(wasP!==Pm||Math.abs(oldPW-PW)>.02||Math.abs(oldTOP-TOP)>.03||(!world.children.length&&!mtn.children.length)){const k=oldPW?PW/oldPW:1;X*=k;goal*=k;build()}}
 
 /* ---------- motion ---------- */
@@ -1217,7 +1229,7 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
      m.material.color.copy(cWht).lerp(cRed,said);m.material.opacity=(i===0?1-sm(sh*1.5):i===4?sh:1)*Math.max(.5+.5*now,said)})})}
   else if(cueT){cueT=0;cueN=-1}}
  /* Hi: the bubble sits over his head (beside it on a tall, narrow screen, where the words fill the wall above him) */
- {const on=!!s.say&&act>.05&&!tr;sayG.visible=on;if(on){sayT+=dt;if(window.__sayu!=null)sayT=window.__sayu;const per=2.4,u=sayT%per,t=s.say[Math.floor(sayT/per)%s.say.length],P=Pm?(CK?[.1,2.92,.42]:[-.76,2.2,.84]):[-.15,2.95,.56],v=u/.24-1,
+ {const on=!!s.say&&act>.05&&!tr;sayG.visible=on;if(on){sayT+=dt;if(window.__sayu!=null)sayT=window.__sayu;const per=2.4,u=sayT%per,t=s.say[Math.floor(sayT/per)%s.say.length],P=Pm?(CK?[.1,2.92,.42]:[-.76,2.2,.84]):[-.15,LOW?2.76:2.95,.56],v=u/.24-1,
    k=Math.min(1,act*1.4)*(u<.24?1+2.7*v*v*v+1.7*v*v:u>per-.13?1-sm((u-(per-.13))/.13):1),key=t+P[2];sayG.position.set(P[0],P[1]+Math.sin(T*1.6)*.012,.06);sayG.rotation.y=-av.rotation.y;sayG.scale.setScalar(Math.max(.001,k));
    if(key!==sayKey){sayKey=key;sayM.material.map=sayTex(t,P[2])}}else sayT=0}
  bal.visible=kind==='balloons'&&zone>.03&&!tr;if(bal.visible){const k=sm(zone),P=balL.geometry.attributes.position.array;aA.hand.getWorldPosition(balV);balT+=dt;if(window.__balu!=null)balT=BALC*window.__balu;balLag+=(clamp(vx*.05,-.4,.4)-balLag)*Math.min(1,dt*3);
