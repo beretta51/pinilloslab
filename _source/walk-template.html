@@ -213,7 +213,7 @@ const STRAND=`{vec3 p=vClay;float hd=p.y-uHat.x-uHat.y*p.z;if(hd>uHat.z&&hd<uHat
  float n=0.;if(b>0.)n+=b*(vn(vec3(sb*1.,p.y*14.,3.))*.55+vn(vec3(sb*2.6,p.y*22.,9.))*.45);if(b<1.){float q=vn(vec3(sr,p.y*13.,5.))*.55+vn(vec3(sr*2.4,p.y*20.,2.))*.45;if(t>0.)q=mix(q,vn(vec3(st,p.x*13.,7.))*.55+vn(vec3(st*2.3,p.x*20.,1.))*.45,t);n+=(1.-b)*q;}
  diffuseColor.rgb*=mix(vec3(.74,.71,.7),vec3(1.3,1.25,1.18),smoothstep(.2,.8,n))*(.9+.2*vn(p*9.));}`;
 /* what a hat leaves of it: between uHat.z and uHat.w above the plane of the hat's edge (height uHat.x at the ears, rising uHat.y forwards) hair is not drawn; with the cap (uHat.w below 0), none above its brim */
-const HAT={uHat:{value:new THREE.Vector4(0,0,9,9)}},HATS={cap:[0,0,9,-1],winter:[.25,.309,0,9],knight:[.25,.309,0,9],beach:[.3,.224,0,9],sport:[.262,.309,-.017,.017]};
+const HAT={uHat:{value:new THREE.Vector4(0,0,9,9)}},HATS={cap:[0,0,9,-1],winter:[.234,.309,0,9],knight:[.237,.309,0,9],beach:[.3,.224,0,9],sport:[.262,.309,-.017,.017]};
 function clay(m){const U=m.userData,fab=U.fab,two=U.two||U.cut;m.onBeforeCompile=s=>{Object.assign(s.uniforms,LIT);if(U.hair)Object.assign(s.uniforms,HAT);if(U.face)faceV(s,U.face);if(two)Object.assign(s.uniforms,two);
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vClay;'+(two?'\nattribute vec2 zone;varying vec2 vZone;':'')).replace('#include <begin_vertex>','#include <begin_vertex>\nvClay=position;'+(two?'vZone=zone;':''));
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRoom;uniform float uBnc,uRim;'+(U.hair?'uniform vec4 uHat;':'')+(U.two?'uniform vec3 uSlv,uHem;varying vec2 vZone;':U.cut?'uniform float uCut;varying vec2 vZone;':''))
@@ -418,7 +418,9 @@ const WEAR={},wear=(name,parent,...m)=>{m.forEach(o=>{o.visible=false;parent.add
  ring=(R,r,mat,x,y,z,rx)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(R,r,10,30),mat);m.position.set(x||0,y||0,z||0);m.rotation.x=rx==null?Math.PI/2:rx;return m},
  tube=(r1,r2,h,mat,x,y,z,open)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,30,1,!!open),mat);m.position.set(x||0,y||0,z||0);return m},
  dome=(a,mat,sx,sy,sz)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,14,0,Math.PI*2,0,a).rotateX(-.3),mat);m.scale.set(sx,sy,sz);m.position.set(0,.172,-.004);return m},HT=-(Math.PI/2+.3),
- crown=(mat,g)=>{const c=new THREE.Group(),a=dome(1.36,mat,.185+g,.2+g,.193+g),b=dome(1.5,mat,.176+g,.188+g,.182+g);b.position.set(0,.236,-.022);c.add(a,b);return c};
+ /* a hat's band: drawn out backwards, as the head is, so that it closes over the hair behind too */
+ band=(R,r,mat)=>{const m=ring(R,r,mat,0,.2453,-.0193,HT);m.scale.y=1.1;return m},
+ crown=(mat,g)=>{const c=new THREE.Group(),a=dome(1.25,mat,.185+g,.2+g,.193+g),b=dome(1.5,mat,.176+g,.188+g,.182+g);b.position.set(0,.236,-.022);c.add(a,b);return c};
 {const white=M('#F7F4EC',.8),lime=M('#E4FF3A',.7),ink=M('#17171C',.6);
  /* sport: a sweatband, wristbands, long socks */
  wear('sport',head,ring(.174,.027,white,0,.262,-.004,HT));[aA,aB].forEach(a=>wear('sport',a.el,ring(.05,.017,lime,0,-.19,0)));[lA,lB].forEach(l=>wear('sport',l.kn,tube(.083,.076,.16,white,0,-.3,0)));
@@ -430,14 +432,14 @@ const WEAR={},wear=(name,parent,...m)=>{m.forEach(o=>{o.visible=false;parent.add
  {const gl=new THREE.MeshStandardMaterial({color:C('#111114'),roughness:.18,metalness:.3}),sun=new THREE.Group();[-1,1].forEach(sd=>{sun.add(ball(.039,gl,1,.82,.22,sd*.07,.17,.176));sun.add(box(.008,.01,.17,gl,sd*.112,.178,.1))});sun.add(box(.05,.01,.01,gl,0,.182,.186));
   const straw=M('#E3C07A',.9),hat=new THREE.Group();hat.add(tube(.31,.31,.014,straw));hat.add(tube(.166,.178,.12,straw,0,.06,0));hat.add(tube(.18,.182,.034,M('#FF4B33',.8),0,.022,0));hat.position.set(0,.305,-.012);hat.rotation.x=-.22;wear('beach',head,sun,hat)}
  /* winter: a bobble hat and a scarf */
- {const red=M('#E63946',.9),dk=M('#B82632',.9),sc=M('#E4FF3A',.85);wear('winter',head,crown(red,.012),ring(.176,.03,dk,0,.25,-.004,HT),ball(.05,white,1,1,1,0,.44,-.085));
+ {const red=M('#E63946',.9),dk=M('#B82632',.9),sc=M('#E4FF3A',.85);wear('winter',head,crown(red,.012),band(.176,.03,dk),ball(.05,white,1,1,1,0,.44,-.085));
   const r=ring(.108,.05,sc,0,.57,.004);r.scale.set(1,.92,1);wear('scarf',torso,r,box(.085,.2,.04,sc,.075,.45,.158))}}
 const shield=new THREE.Group(),SHAT=new THREE.Vector3(-.04,-.15,.05),SHN=new THREE.Vector3(),QSHD=new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2-.12,-.28,0,'YXZ'));
 /* a traveller's camera on its strap (Trovelo; with the beach's hat and sunglasses); a horned helmet and a round shield on his other arm (Gridborne) */
 {const lens=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.05,22),dark);lens.rotation.x=Math.PI/2;lens.position.set(0,.3,.24);const gl=new THREE.Mesh(new THREE.CircleGeometry(.022,18),new THREE.MeshStandardMaterial({color:C('#6FC7FF'),roughness:.12,metalness:.5}));gl.position.set(0,.3,.2655);
  wear('travel',torso,box(.13,.085,.05,dark,0,.3,.195),lens,gl,box(.034,.016,.03,M('#E4FF3A',.6),.038,.35,.195));
  const horn=sd=>{const h=new THREE.Mesh(new THREE.ConeGeometry(.042,.17,14),M('#F4F1E8',.7));h.position.set(sd*.215,.31,-.01);h.rotation.z=-sd*.95;return h};
- wear('knight',head,crown(M('#AEB4C2',.6),.013),ring(.18,.024,gold,0,.25,-.004,HT),horn(1),horn(-1));
+ wear('knight',head,crown(M('#AEB4C2',.6),.013),band(.18,.024,gold),horn(1),horn(-1));
  const face=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,34),M('#2B46C8',.7)),rim=new THREE.Mesh(new THREE.TorusGeometry(.2,.017,10,34),gold);rim.rotation.x=Math.PI/2;shield.add(face,rim,ball(.05,gold,1,.6,1,0,.02,0));wear('knight',aB.el,shield)}
 /* ---------- About: 2008, the laptop of those years held up with its screen to us; 2022, the committee's papers thrown in the air; Now, the small desk ---------- */
 const scrTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
