@@ -503,7 +503,11 @@ Promise.all(Array.from({ length: Math.min(4, names.length) }, lane)).then(() => 
 const out = {}; for (const k of Object.keys(PARTS)) { const v = made[k] || had[k]; if (v) out[k] = v; }
 // the tongue: a low mound at the bottom of the mouth, behind the line of the teeth
 { const y = mouthTop(0) - 2 * MH; let z = .26; while (z > .14 && fHeadBase([0, y, z]) > 0) z -= .0004; out.tongue = [y - .004, z - .021]; }
-{ const z1 = surfZ(0, .055), z2 = surfZ(0, .115); out.cap = { o: CAP_O, a: CAP_A, logo: [.085, (z1 + z2) / 2 + .003, -Math.atan2(z1 - z2, .06)] }; }
+// the cap's badge: a square patch LS wide laid over the crown's curve, as LN x LN points from its top left corner, each a hair above the cloth
+{ const LS = .082, LN = 9, on = (x, y) => { let a = 0, b = .4; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (crownC([x, y, m]) > 0) b = m; else a = m; } return a; };
+  const row = []; for (let j = 0; j < LN; j++) { let y = .085, s = (.5 - j / (LN - 1)) * LS; const st = Math.sign(s) * .0005; for (let k = Math.round(Math.abs(s) / .0005); k > 0; k--) y += st / Math.hypot(1, (on(0, y + .001) - on(0, y - .001)) / .002); row.push(y); }   // measured along the cloth
+  const g = [], e = .001; for (const y of row) for (let i = 0; i < LN; i++) { const x = (i / (LN - 1) - .5) * LS, z = on(x, y), n = [crownC([x + e, y, z]) - crownC([x - e, y, z]), crownC([x, y + e, z]) - crownC([x, y - e, z]), crownC([x, y, z + e]) - crownC([x, y, z - e])], l = len(...n); g.push(...[x, y, z].map((v, a) => +(v + n[a] / l * .0052).toFixed(5))); }
+  out.cap = { o: CAP_O, a: CAP_A, logo: g }; }
 const js = JSON.stringify(out);
 fs.writeFileSync(path.join(__dirname, 'avatar.json'), js);
 console.log('avatar.json', (js.length / 1024).toFixed(0) + ' KB');

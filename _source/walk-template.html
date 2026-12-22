@@ -259,7 +259,8 @@ head.add(sculpt('head',skinS));{const h=new THREE.Group();h.add(sculpt('beard',b
 {const g=new THREE.Group();g.position.set(0,AV.cap.o[1],-AV.cap.o[2]);g.rotation.order='YXZ';g.rotation.set(AV.cap.a,Math.PI,0);head.add(g);const lc=document.createElement('canvas');lc.width=lc.height=128;const lx=lc.getContext('2d');
  lx.fillStyle='#0B0B10';lx.beginPath();if(lx.roundRect)lx.roundRect(2,2,124,124,28);else lx.rect(2,2,124,124);lx.fill();lx.fillStyle='#E4FF3A';lx.beginPath();if(lx.roundRect)lx.roundRect(9,9,110,110,22);else lx.rect(9,9,110,110);lx.fill();
  lx.fillStyle='#0B0B10';lx.font='800 92px "Bricolage Grotesque", "Arial Black", Arial, sans-serif';lx.textAlign='center';lx.textBaseline='middle';lx.fillText('P',64,70);
- const lt=new THREE.CanvasTexture(lc);lt.encoding=THREE.sRGBEncoding;const logo=new THREE.Mesh(new THREE.PlaneGeometry(.082,.082),new THREE.MeshBasicMaterial({map:lt,transparent:true}));logo.position.set(0,AV.cap.logo[0],AV.cap.logo[1]);logo.rotation.x=AV.cap.logo[2];g.add(logo)}
+ const lt=new THREE.CanvasTexture(lc);lt.encoding=THREE.sRGBEncoding;/* laid over the crown's curve, point by point (see sculpt.js): a flat square would sink into it */
+ const L=AV.cap.logo,k=Math.sqrt(L.length/3)-1,lg=new THREE.PlaneGeometry(1,1,k,k);lg.attributes.position.array.set(L);lg.computeVertexNormals();lt.anisotropy=4;const logo=new THREE.Mesh(lg,new THREE.MeshStandardMaterial({map:lt,transparent:true,roughness:.8}));g.add(logo)}
 /* the cap's pieces, to take it off; and the hair it hides, for when it is off */
 const capBits=head.children.slice(3),hairTop=new THREE.Mesh(new THREE.SphereGeometry(1,32,14,0,Math.PI*2,0,1.22).rotateX(-.3),M('#523C2F',.8,{hair:1}));hairTop.scale.set(.182,.197,.19);hairTop.position.set(0,.172,-.004);hairTop.visible=false;head.add(hairTop);
 /* that hair again, sculpted lock by lock: it comes with the clothes, and until then the plain one stands in */
