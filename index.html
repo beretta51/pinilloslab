@@ -455,6 +455,21 @@ vec2 lips1(float a){float u=a*a,t=.087-.011*(1.-min(uMo.x,1.))+.0088*uMo.y*u+.01
 WARP[5]=WARP[2].replace('(uMo.z-1.)*','(uMo.z-1.)*(1.-.6*smoothstep(-.006,.014,p.y-A.x)*(1.-smoothstep(.045,.1,ax)))*');
 const FNRM='\nvec3 fnv(vec3 p,vec3 n){vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(n,t),q=fw(p),m=cross(fw(p+t*.0015)-q,fw(p+b*.0015)-q);float l=length(m);return l>1e-9?m/l:n;}';
 function faceV(s,k){Object.assign(s.uniforms,FACE);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+WARP[1]+'\n'+WARP[k]+FNRM).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=fnv(position,objectNormal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=fw(position);')}
+/* his hair and his clothes trail behind him: held at the root (the scalp, the shoulders), free at the tip (the ends of the locks, the shirt's hem).
+   How far behind they are is worked out once a frame (see trail) and spread over the points here; they never go into the head or the body.
+   uHl, uCl: the lag, and the turn still to be made. uHm: how much it flies out, flutters, the height it is held at, the clock; uHt: how free the crown is.
+   uCm: the same flying out, its folds, their place; uSl: each sleeve's swing */
+const SWAY={uHl:{value:new THREE.Vector4()},uHm:{value:new THREE.Vector4()},uHt:{value:0},uCl:{value:new THREE.Vector4()},uCm:{value:new THREE.Vector4()},uSl:{value:new THREE.Vector2()}},SWV={
+h:`uniform vec4 uHl,uHm;uniform float uHt;vec3 fw(vec3 p){vec3 c=p-vec3(0.,.172,-.004);float hd=p.y-.25-.309*p.z,o=smoothstep(0.,.2,length(c/vec3(.183,.2,.191))-1.),az=atan(p.x,-p.z);
+ float w=max(o*smoothstep(uHm.z,uHm.z-.19,hd),uHt*o*smoothstep(0.,.1,hd));w=max(w,.7*smoothstep(.06,.12,p.z)*smoothstep(.24,.275,p.y)*smoothstep(-.03,.16,abs(p.x+.06)));if(w<=0.)return p;
+ vec3 n=normalize(c),d=uHl.xyz*(.85+.3*sin(az*9.+p.y*7.));d.xz+=vec2(p.z,-p.x)*uHl.w;d-=n*min(0.,dot(d,n))*.85;
+ vec2 r=normalize(c.xz+1e-5);d+=vec3(r.x,.45,r.y)*uHm.x+vec3(r.y,.5,-r.x)*uHm.y*sin(uHm.w*17.+az*5.+p.y*24.);return p+d*w;}`,
+c:`uniform vec4 uCl,uCm;uniform vec2 uSl;vec3 fw(vec3 p){float ax=abs(p.x),w=smoothstep(.3,-.07,p.y)*(1.-smoothstep(.27,.33,ax)),t=(ax-.255)*.581-(p.y-.54)*.8139,s=smoothstep(.03,.165,t)*smoothstep(.27,.34,ax);vec3 q=p;
+ if(w>0.){vec2 n=normalize(p.xz*vec2(1.,1.3)+1e-5);float a=atan(n.x,n.y);vec3 d=uCl.xyz;d.xz+=vec2(p.z,-p.x)*uCl.w;d.xz-=n*min(0.,dot(d.xz,n))*.9;
+  d.xz+=n*(uCm.x+uCm.y*(.5+.5*sin(a*7.+uCm.z+p.y*6.)));q+=d*w*w;}
+ if(s>0.)q.z+=(p.x>0.?uSl.x:uSl.y)*s;return q;}`};
+/* off: how far out along its normals this piece lies from the one it goes with, which it has to follow point for point */
+function swayV(s,k,off){Object.assign(s.uniforms,SWAY);const at=off?'position-normal*'+off:'position';s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+SWV[k]+FNRM).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=fnv('+at+',objectNormal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=fw('+at+')'+(off?'+objectNormal*'+off:'')+';')}
 /* hair: fine strands painted along the way it grows (the beard down to the chin, the tuft across the forehead, the rest down from the crown), darker
    between clumps and lighter where the sun would have bleached it. No specks here: on hair they look like dust */
 const STRAND=`{vec3 p=vClay;float hd=p.y-uHat.x-uHat.y*p.z;if(hd>uHat.z&&hd<uHat.w)discard;if(uHat.w<0.){vec2 q=vec2(p.y-.252,-p.z-.004);q=vec2(q.x*.95534+q.y*.29552,q.y*.95534-q.x*.29552);if(q.y>.134&&length(vec2(p.x/.162,(q.y-.1)/.19))<1.01&&q.x>.006-1.45*p.x*p.x-.1*max(0.,q.y-.2))discard;}float b=smoothstep(.15,.115,p.y)*smoothstep(-.04,.0,p.z),t=smoothstep(.07,.1,p.z)*smoothstep(.25,.27,p.y),a=atan(p.x,p.z+.02),
@@ -463,14 +478,14 @@ const STRAND=`{vec3 p=vClay;float hd=p.y-uHat.x-uHat.y*p.z;if(hd>uHat.z&&hd<uHat
  diffuseColor.rgb*=mix(vec3(.74,.71,.7),vec3(1.3,1.25,1.18),smoothstep(.2,.8,n))*(.9+.2*vn(p*9.));}`;
 /* what a hat leaves of it: between uHat.z and uHat.w above the plane of the hat's edge (height uHat.x at the ears, rising uHat.y forwards) hair is not drawn; with the cap (uHat.w below 0), none above its brim */
 const HAT={uHat:{value:new THREE.Vector4(0,0,9,9)}},HATS={cap:[0,0,9,-1],winter:[.234,.309,0,9],knight:[.237,.309,0,9],beach:[.3,.224,0,9],sport:[.262,.309,-.017,.017]};
-function clay(m){const U=m.userData,fab=U.fab,two=U.two||U.cut;m.onBeforeCompile=s=>{Object.assign(s.uniforms,LIT);if(U.hair)Object.assign(s.uniforms,HAT);if(U.face)faceV(s,U.face);if(two)Object.assign(s.uniforms,two);
+function clay(m){const U=m.userData,fab=U.fab,two=U.two||U.cut;m.onBeforeCompile=s=>{Object.assign(s.uniforms,LIT);if(U.hair)Object.assign(s.uniforms,HAT);if(U.face)faceV(s,U.face);if(U.sway)swayV(s,U.sway);if(two)Object.assign(s.uniforms,two);
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vClay;'+(two?'\nattribute vec2 zone;varying vec2 vZone;':'')).replace('#include <begin_vertex>','#include <begin_vertex>\nvClay=position;'+(two?'vZone=zone;':''));
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRoom;uniform float uBnc,uRim;'+(U.hair?'uniform vec4 uHat;':'')+(U.two?'uniform vec3 uSlv,uHem;varying vec2 vZone;':U.cut?'uniform float uCut;varying vec2 vZone;':''))
   .replace('#include <color_fragment>',(U.cut?'if(vZone.x<uCut)discard;':U.two?'diffuseColor.rgb=mix(diffuseColor.rgb,uSlv,smoothstep(-.0012,.0012,vZone.x));diffuseColor.rgb=mix(diffuseColor.rgb,uHem,smoothstep(-.0012,.0012,vZone.y));':'')+'\n#include <color_fragment>')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),V=normalize(vViewPosition);float dn=.5-.5*dot(normal,up),fr=pow(1.-clamp(dot(normal,V),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uRoom*uBnc*(dn*dn*1.15+.3*fr)+mix(vec3(1.),uRoom,.55)*uRim*fr*(1.-dn)*(.25+.75*diffuseColor.rgb);}');
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vClay;\nfloat h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1.,0.,0.)),f.x),mix(h31(i+vec3(0.,1.,0.)),h31(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h31(i+vec3(0.,0.,1.)),h31(i+vec3(1.,0.,1.)),f.x),mix(h31(i+vec3(0.,1.,1.)),h31(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}')
   .replace('#include <color_fragment>',U.hair?'#include <color_fragment>\n'+STRAND:('#include <color_fragment>\n{vec3 q=vClay*CLAYK;vec3 c=floor(q);float r=h31(c);float d=length(fract(q)-.5-(vec3(h31(c+7.),h31(c+13.),h31(c+29.))-.5)*.45);float sp=step(.87,r)*smoothstep(.34,.14,d);float soft=vn(vClay*34.)*.6+vn(vClay*86.)*.4;diffuseColor.rgb*='+(fab?'.985+.03*soft':'.92+.14*soft')+';'+(fab?'float wv=vn(vec3(vClay.x*150.,vClay.y*620.,vClay.z*150.))*.5+vn(vec3(vClay.x*620.,vClay.y*150.,vClay.z*620.))*.5;diffuseColor.rgb*=1.+(wv-.5)*'+fab.toFixed(2)+';':'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),sp*CLAYA*.22);')+'}').replace('CLAYK',(m.userData.ck||230).toFixed(1)).replace('CLAYA',(m.userData.ca==null?.6:m.userData.ca).toFixed(2)))};
- m.customProgramCacheKey=()=>'clay'+(U.hair?'h':'')+(U.face||'')+'_'+(U.fab||0)+(U.two?'t':U.cut?'c':'')+(m.userData.ck||230)+'_'+(m.userData.ca==null?.6:m.userData.ca);return m}
+ m.customProgramCacheKey=()=>'clay'+(U.hair?'h':'')+(U.face||'')+(U.sway||'')+'_'+(U.fab||0)+(U.two?'t':U.cut?'c':'')+(m.userData.ck||230)+'_'+(m.userData.ca==null?.6:m.userData.ca);return m}
 const M=(c,r,ud)=>{const m=new THREE.MeshStandardMaterial({color:C(c),roughness:r==null?.72:r,metalness:0});if(ud)Object.assign(m.userData,ud);return (r==null||r>=.55)?clay(m):m};
 const B=c=>new THREE.MeshBasicMaterial({color:C(c)});
 function ball(r,mat,sx,sy,sz,x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,22),mat);m.scale.set(sx||1,sy||1,sz||1);m.position.set(x||0,y||0,z||0);return m}
@@ -495,7 +510,7 @@ function sculpt(name,mat,then){const mesh=new THREE.Mesh(new THREE.BufferGeometr
 window.__av=d=>{Object.assign(AV,d);for(let k=PARTS.length-1;k>=0;k--)if(AV[PARTS[k][0]]){PARTS[k][1]();PARTS.splice(k,1)}if(!PARTS.length&&!av.visible){av.visible=true;if(window.WARD){const e=document.createElement('script');e.src=window.WARD;e.async=true;document.head.append(e)}}
  for(let k=LATE.length-1;k>=0;k--)if(AV[LATE[k][0]]){LATE[k][1]();LATE.splice(k,1);if(!LATE.length)dress(look)}};
 const VM=(c,r,ud)=>{const m=M(c,r,ud);m.vertexColors=true;return m},SM=(c,r,ud)=>{const m=VM(c,r,ud);m.skinning=true;return m};
-const skinS=VM('#EBBB99',.58,{face:2}),beardS=VM('#523C2F',.74,{face:5,hair:1}),hairS=VM('#523C2F',.74,{hair:1});beardS.side=hairS.side=THREE.DoubleSide;const SLV={uSlv:{value:C('#F7F4EC')},uHem:{value:C('#E7E2D6')}},teeS=SM('#F7F4EC',.88,{fab:.16,two:SLV}),legS=SM('#FFFFFF',.9,{fab:.2}),CUT={uCut:{value:.09}},armS=SM('#EBBB99',.58,{cut:CUT}),shinS=SM('#EBBB99',.58),shoeS=VM('#FFFFFF',.55),soleS=VM('#E4FF3A',.6),capF=VM('#F4F1E8',.9),capK=VM('#3D8BF2',.85),ropeS=VM('#E4FF3A',.7),handS=VM('#EBBB99',.58);LIT.uRoom.value.copy(C('#E4FF3A'));
+const skinS=VM('#EBBB99',.58,{face:2}),beardS=VM('#523C2F',.74,{face:5,hair:1}),hairS=VM('#523C2F',.74,{hair:1,sway:'h'});beardS.side=hairS.side=THREE.DoubleSide;const SLV={uSlv:{value:C('#F7F4EC')},uHem:{value:C('#E7E2D6')}},teeS=SM('#F7F4EC',.88,{fab:.16,two:SLV,sway:'c'}),legS=SM('#FFFFFF',.9,{fab:.2}),CUT={uCut:{value:.09}},armS=SM('#EBBB99',.58,{cut:CUT}),shinS=SM('#EBBB99',.58),shoeS=VM('#FFFFFF',.55),soleS=VM('#E4FF3A',.6),capF=VM('#F4F1E8',.9),capK=VM('#3D8BF2',.85),ropeS=VM('#E4FF3A',.7),handS=VM('#EBBB99',.58);LIT.uRoom.value.copy(C('#E4FF3A'));
 const av=new THREE.Group(),hips=new THREE.Group();hips.position.y=.92;av.add(hips);av.scale.setScalar(.855);av.position.z=.6;av.visible=!!AV.head;scene.add(av);
 const torso=new THREE.Group();torso.position.y=.05;hips.add(torso);
 const neck=new THREE.Mesh(new THREE.CylinderGeometry(.062,.07,.3,22),skin);neck.position.y=.62;torso.add(neck);torso.add(ball(.1,skin,1,.46,.84,0,.5,.002));
@@ -568,7 +583,7 @@ function follow(kind,x,y,z,J,W){const q=Math.abs(x),r=x>0,al=(o,d)=>(q-o[0])*d[0
 const CLOTH={},decoG={},LATE=[];if(AV.hairTop)hairFull.geometry=sculptGeo(AV.hairTop);else LATE.push(['hairTop',()=>{hairFull.geometry=sculptGeo(AV.hairTop)}]);
 /* a second skin over a top, for what an outfit draws on it (a tie, a collar, a number): the top's own shape a hair's breadth out,
    painted straight on from the front (left half of the picture) and from the back (right half) */
-const deco=new THREE.SkinnedMesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({roughness:.82,metalness:0,alphaTest:.5,skinning:true}));deco.visible=false;deco.frustumCulled=false;deco.bind(SKEL,new THREE.Matrix4());av.add(deco);
+const deco=new THREE.SkinnedMesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({roughness:.82,metalness:0,alphaTest:.5,skinning:true}));deco.visible=false;deco.frustumCulled=false;deco.material.onBeforeCompile=s=>swayV(s,'c','.0045');deco.material.customProgramCacheKey=()=>'deco';deco.bind(SKEL,new THREE.Matrix4());av.add(deco);
 function mkDeco(g){const P=g.attributes.position.array,N=g.attributes.normal.array,SI=g.attributes.skinIndex.array,SW=g.attributes.skinWeight.array,I=g.index.array,p=[],q=[],uv=[],si=[],sw=[];
  for(let t=0;t<I.length;t+=3){let ok=true,nz=0;for(let k=0;k<3;k++){const v=I[t+k];nz+=N[v*3+2];if(SW[v*4+2]+SW[v*4+3]>.72)ok=false}if(!ok)continue;const front=nz>0;
   for(let k=0;k<3;k++){const v=I[t+k],o=v*3;for(let a=0;a<3;a++){p.push(P[o+a]+N[o+a]*.0045);q.push(N[o+a])}for(let a=0;a<4;a++){si.push(SI[v*4+a]);sw.push(SW[v*4+a])}uv.push(front?(P[o]+.32)/1.28:.5+(.32-P[o])/1.28,(P[o+1]-.05+.06)/.64)}}
@@ -708,17 +723,17 @@ const ddesk=new THREE.Group();{const wood=M('#C99560',.7),DY=.8,DZ=.6,W=.86,D=.4
  const lime=M('#E4FF3A',.5),pot=M('#E8623F',.8),leaf=M('#2E9E6B',.8);ddesk.add(tube(.036,.03,.075,lime,.31,DY+.054,DZ+.03));{const h=ring(.022,.007,lime,.352,DY+.054,DZ+.03,0);ddesk.add(h)}
  ddesk.add(tube(.045,.034,.07,pot,-.31,DY+.051,DZ+.06));[[-.03,.5],[.035,-.45],[0,0]].forEach(([dx,rz],k)=>{const b=ball(.034,leaf,.62,k===2?1.9:1.55,.62,-.31+dx,DY+.13+(k===2?.02:0),DZ+.06);b.rotation.z=rz;ddesk.add(b)});
  ddesk.traverse(o=>{if(o.isMesh)o.castShadow=true});ddesk.visible=false;av.add(ddesk)}
-const SKIN='#EBBB99',LOOKS=6/* the looks Percha goes through; after them, the ones a room puts on him */,FITS=[
+const SKIN='#EBBB99',LOOKS=6/* sw: how loose the top is (1 if not said). LOOKS: the looks Percha goes through; after them, the ones a room puts on him */,FITS=[
  {top:'#F7F4EC',hem:'#E7E2D6',arm:0,fore:0,hand:0,leg:'#2E3B5E',shin:'#2E3B5E',cuff:'#5A6C9C',shoe:'#FFFFFF',sole:'#E4FF3A',cap:1,denim:1},
  {top:'#FF4B33',hem:'#FFFFFF',arm:0,fore:0,hand:0,leg:'#17171C',shin:0,cuff:null,shoe:'#E4FF3A',sole:'#17171C',wear:'sport',art:'sport'},
- {top:'#27367A',hem:'#27367A',arm:'#27367A',fore:'#27367A',hand:0,leg:'#27367A',shin:'#27367A',cuff:null,shoe:'#F7F4EC',sole:'#3A2A20',wear:'kimono',art:'kimono'},
- {top:'#23252F',hem:'#23252F',arm:'#23252F',fore:'#23252F',hand:0,leg:'#23252F',shin:'#23252F',cuff:'#23252F',shoe:'#111114',sole:'#111114',art:'suit'},
+ {top:'#27367A',hem:'#27367A',arm:'#27367A',fore:'#27367A',hand:0,leg:'#27367A',shin:'#27367A',cuff:null,shoe:'#F7F4EC',sole:'#3A2A20',wear:'kimono',art:'kimono',sw:0},
+ {top:'#23252F',hem:'#23252F',arm:'#23252F',fore:'#23252F',hand:0,leg:'#23252F',shin:'#23252F',cuff:'#23252F',shoe:'#111114',sole:'#111114',art:'suit',sw:0.35},
  {top:'#12B8C4',hem:'#0E9AA5',arm:0,fore:0,hand:0,leg:'#FFD60A',shin:0,cuff:null,shoe:'#FF4FA3',sole:'#FFFFFF',wear:'beach',art:'aloha'},
- {top:'#FF8500',hem:'#D96B00',arm:'#FF8500',fore:'#FF8500',hand:'#E63946',leg:'#3B3F4C',shin:'#3B3F4C',cuff:'#3B3F4C',shoe:'#6B4A32',sole:'#2A1E16',wear:['winter','scarf'],art:'puffer'},
+ {top:'#FF8500',hem:'#D96B00',arm:'#FF8500',fore:'#FF8500',hand:'#E63946',leg:'#3B3F4C',shin:'#3B3F4C',cuff:'#3B3F4C',shoe:'#6B4A32',sole:'#2A1E16',wear:['winter','scarf'],art:'puffer',sw:0.45},
  {top:'#FF7A59',hem:'#E8623F',arm:0,fore:0,hand:0,leg:'#C9B38A',shin:0,cuff:null,shoe:'#FFFFFF',sole:'#FFD60A',wear:['beach','travel'],art:'travel'},
  {top:'#17171C',hem:0,sleeve:0,arm:0,fore:0,hand:0,leg:'#2B2B33',shin:0,cuff:null,shoe:'#FFFFFF',sole:'#17171C',wear:'sport',art:'gym'},
- {top:'#8A93A6',hem:'#6E7686',arm:'#6E7686',fore:'#6E7686',hand:'#6B4A32',leg:'#5A3F2B',shin:'#5A3F2B',cuff:'#3A2A20',shoe:'#3A2A20',sole:'#221810',wear:'knight',art:'armor'},
- {top:'#0E9AA5',hem:'#0A7C86',arm:'#0E9AA5',fore:'#0E9AA5',hand:'#17171C',leg:'#2B2F3A',shin:'#2B2F3A',cuff:'#2B2F3A',shoe:'#17171C',sole:'#E4FF3A',cap:1,wear:'scarf',art:'snow'}];
+ {top:'#8A93A6',hem:'#6E7686',arm:'#6E7686',fore:'#6E7686',hand:'#6B4A32',leg:'#5A3F2B',shin:'#5A3F2B',cuff:'#3A2A20',shoe:'#3A2A20',sole:'#221810',wear:'knight',art:'armor',sw:0},
+ {top:'#0E9AA5',hem:'#0A7C86',arm:'#0E9AA5',fore:'#0E9AA5',hand:'#17171C',leg:'#2B2F3A',shin:'#2B2F3A',cuff:'#2B2F3A',shoe:'#17171C',sole:'#E4FF3A',cap:1,wear:'scarf',art:'snow',sw:0.5}];
 const ART={
  sport(x,back){x.fillStyle='#FFFFFF';x.fillRect(-.21,-.06,.035,.5);x.fillRect(.175,-.06,.035,.5);x.save();x.translate(0,back?.2:.22);x.scale(1,-1);x.font='800 '+(back?.26:.2)+'px "Bricolage Grotesque", "Arial Black", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('83',0,0);x.restore()},
  kimono(x,back){const band=(a,b,c,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};x.lineCap='butt';if(back){x.strokeStyle='#F4F1E8';x.lineWidth=.05;band(-.11,.535,.11,.535);return}
@@ -809,6 +824,26 @@ function setFace(T,dt,c){const {kind,act,sp,idl,meg,ride,s}=c,Q=Pm?-1:1;Object.a
   U.up.rotation.x=-up;U.lo.rotation.x=-lo;U.tl.rotation.z=sd*EX.t*.55;U.lo.userData.ln.visible=lo>.12;U.up.visible=up<1.3;U.lo.visible=lo>-1.3;const cl=sm((1.1-(up-lo))/.9),fl=1-.45*cl;U.sq.scale.z=.6*fl;U.bead.scale.z=fl;U.gl.visible=up>.78;
   e.position.set(sd*.07+EX.x*.0095,.168+EX.y*.0085,.16-sd*EX.x*.0032-Math.abs(EX.y)*.0008-.0035*cl);e.scale.setScalar(1+.14*EX.e)}
  head.rotation.y+=EX.n*EX.x;head.rotation.x-=EX.n*EX.y*.7}
+/* something loose on a joint: a weight on a spring, in the room's own space, that the joint pulls along. What it is behind by, seen from the joint, is the lag.
+   k: the spring, c: how soon it settles, air: how much moving through the air holds it back, max: the furthest it goes, hang: how much it falls towards the ground as the joint tilts */
+const trail=(o,at,k,c,air,max,hang)=>({o,at:new THREE.Vector3(...at),k,c,air,max,hang,on:false,t:new THREE.Vector3(),n:new THREE.Vector3(),p:new THREE.Vector3(),v:new THREE.Vector3(),d:new THREE.Vector3(),y:0,yp:0,yv:0,tw:0,fly:0,sp:0}),
+ TV=new THREE.Vector3(),TQ=new THREE.Quaternion(),TS=new THREE.Vector3(),TP=new THREE.Vector3();
+function pull(F,dt){const o=F.o;o.updateWorldMatrix(true,false);F.n.copy(F.at).applyMatrix4(o.matrixWorld);o.matrixWorld.decompose(TP,TQ,TS);const e=o.matrixWorld.elements,yaw=Math.atan2(e[8],e[10]);
+ if(!F.on||F.n.distanceTo(F.t)>1.2){F.on=true;F.p.copy(F.n);F.v.set(0,0,0);F.t.copy(F.n);F.y=F.yp=yaw;F.yv=0}
+ let dy=yaw-F.y;dy-=Math.round(dy/(Math.PI*2))*Math.PI*2;
+ if(dt>1e-4){const m=Math.ceil(dt/.0085),h=dt/m;TV.copy(F.n).sub(F.t).divideScalar(dt);F.sp=TV.length();const yr=dy/dt;
+  for(let i=0;i<m;i++){const f=i/m;/* where the joint was as this small step began: taken at its end, the lag would shrink the faster he goes */for(const a of ['x','y','z']){const at=lerp(F.t[a],F.n[a],f);F.v[a]+=((at-F.p[a])*F.k+(TV[a]-F.v[a])*F.c-F.v[a]*F.air)*h;F.p[a]+=F.v[a]*h}
+   F.yv+=((F.y+dy*f-F.yp)*F.k+(yr-F.yv)*F.c-F.yv*F.air)*h;F.yp+=F.yv*h}
+  F.fly+=(Math.min(1,yr*yr/90)-F.fly)*Math.min(1,dt*12)}
+ F.t.copy(F.n);F.y+=dy;F.tw=clamp(F.yp-F.y,-.45,.45);
+ F.d.copy(F.p).sub(F.n);F.d.y-=F.hang;F.d.applyQuaternion(TQ.invert()).divideScalar(Math.max(.05,TS.x));F.d.y+=F.hang/Math.max(.05,TS.x);
+ const l=F.d.length();if(l>1e-6)F.d.multiplyScalar(F.max*Math.tanh(l/F.max)/l)}
+const hairT=trail(head,[0,.06,-.04],150,6.5,1.1,.06,.05),hemT=trail(hips,[0,0,0],210,9,1.2,.05,.02),slv=[aA,aB].map(a=>({a,p:0,v:0,on:false}));
+/* once a frame, when his pose is settled */
+function swing(T,dt){const f=FITS[look],loose=(f.sw==null?1:f.sw)*(1-.6*sm(sit)),still=reduce?0:1;pull(hairT,dt);pull(hemT,dt);const bare=!f.cap,hat=[].concat(f.wear||[]).some(w=>w==='beach'||w==='winter'||w==='knight');
+ {const F=hairT,q=still;SWAY.uHl.value.set(F.d.x*q,F.d.y*q,F.d.z*q,F.tw*q);SWAY.uHm.value.set(.035*F.fly*q,.009*clamp((F.sp-2)/9,0,1)*q,bare&&!hat&&f.wear!=='sport'?.14:0,T);SWAY.uHt.value=bare&&f.wear==='sport'?.45:0}
+ {const F=hemT,q=still*loose,l=F.d.length();SWAY.uCl.value.set(F.d.x*q,F.d.y*.6*q,F.d.z*q,F.tw*.8*q);SWAY.uCm.value.set(.03*F.fly*q,Math.min(.016,.35*l+.012*F.fly)*q,T*2+F.p.x*3,0)}
+ slv.forEach((s,i)=>{const at=s.a.sh.rotation.x;if(!s.on){s.on=true;s.p=at}const m=Math.max(1,Math.ceil(dt/.0085)),h=dt/m;for(let j=0;j<m;j++){s.v+=((at-s.p)*260-s.v*15)*h;s.p+=s.v*h}const g=clamp((at-s.p)*.05,-.016,.016)*still*loose*(CLOTH.tee.visible?1:0);if(i)SWAY.uSl.value.y=g;else SWAY.uSl.value.x=g})}
 let mx=0,my=0,hy=0,hx=0,sq=0,sv=0,moving=false;
 /* a skateboard for long trips: long axis along the corridor */
 const board=new THREE.Group();{const volt=M('#E4FF3A',.6),wh=M('#FFFFFF',.5);
@@ -1242,7 +1277,7 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
    else if(q<1.9){const u=(q-1.1)/.8;fadeEl.style.opacity=clamp(1-u*2.2,0,1);av.position.y=-5+5*(1-Math.pow(1-u,3))+Math.sin(u*Math.PI)*1.1;hole.scale.setScalar(Math.max(.001,1.2*(1-clamp((u-.6)/.4,0,1))))}
    else{av.position.y=0;hole.visible=false;fadeEl.style.opacity=0;sv=-1.6;tr=null}}
   if(tr&&!tr.lift&&!(tr.to==='home'&&q<.3)){aA.sh.rotation.x=aB.sh.rotation.x=-2.7+Math.sin(T*18)*.15;aA.sh.rotation.z=.5;aB.sh.rotation.z=-.5;aA.el.rotation.x=aB.el.rotation.x=-.3;lA.th.rotation.x=Math.sin(T*16)*.5;lB.th.rotation.x=-Math.sin(T*16)*.5;lA.kn.rotation.x=lB.kn.rotation.x=.5}}
- setFace(T,dt,{kind,act,sp,idl,meg,ride,s});
+ setFace(T,dt,{kind,act,sp,idl,meg,ride,s});swing(T,dt);
  if(hole.visible)hole.userData.sw.rotation.z+=dt*4.5;
  if(ride&&chairs.length){const H=LIFTH(),xa=-.5*PW,xb=(ABOUT.length-2.5)*PW;for(const c of chairs){c.userData.x-=.6*dt;if(c.userData.x<xa)c.userData.x=xb;c.position.set(c.userData.x,-.34*c.userData.x+H,LIFTZ)}}
  for(const e of extras){if(e.dev)e.dev.tick(dt,e.i===idx&&act>.25&&!tr);e.k+=((e.i===idx?Math.max(act,.35):0)-e.k)*Math.min(1,dt*5);e.g.position.y=e.y+Math.sin(T*1.3+e.i)*(e.phone?.045:.03);e.g.rotation.y=e.ry+Math.sin(T*.9+e.i*2)*(e.sw||.06)+(1-e.k)*(e.phone?e.tn:-.5);e.g.rotation.z=(e.phone?.05:-.06)+Math.sin(T*1.1+e.i)*.015;e.g.scale.setScalar(.86+.14*e.k)}
