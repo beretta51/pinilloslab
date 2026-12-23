@@ -2,7 +2,7 @@
 
 > Personal studio and app portfolio of Eduardo Pinillos, an independent product builder shipping iOS and Mac apps alone, slow, on purpose. Born in Lima (1983), currently based in Portugal.
 
-Pinillos Lab is the home of eight small software products, all built and maintained by one person without a team, investors, or subscriptions-by-default. The work emphasises privacy, on-device processing, and quiet design.
+Pinillos Lab is the home of nine small software products, all built and maintained by one person without a team, investors, or subscriptions-by-default. The work emphasises privacy, on-device processing, and quiet design.
 
 - Home: https://pinilloslab.com/
 - About: https://pinilloslab.com/about/
@@ -37,6 +37,15 @@ A task manager and habit tracker that fits your day. Color-coded lists for work,
 - App Store: https://apps.apple.com/app/id6761221806
 - Platform: iOS, macOS
 - Category: Productivity
+
+### Rooler: 3D Room Scanner (iOS, iPadOS, macOS)
+Walk around your home with an iPhone Pro or iPad Pro and Rooler turns it into a 3D model and a measured floor plan. Try a sofa, a bed or a bunk bed at its real size and know if it fits, how much room is left, and if it gets through the doors. Change the colors of walls, floors and furniture, watch the sun come in at any hour of any month, measure anything with a tape, and work out how much paint and flooring to buy. Homes sync across devices through the user's own iCloud; no account. Scanning needs a device with LiDAR; measurements are usually within an inch or so. Free with one home, one measured spot, one idea per home and three pieces of furniture being tried at a time; Rooler Pro is a one-time purchase that removes those limits and adds the PDF report, DXF and USDZ files, and working on plans with Claude on the Mac.
+- Page: https://pinilloslab.com/rooler/
+- Support: https://pinilloslab.com/rooler/support/
+- Privacy policy: https://pinilloslab.com/rooler/privacy/
+- Status: Coming soon to the App Store
+- Platform: iOS, iPadOS, macOS
+- Category: Productivity, Utilities
 
 ### Percha — Wardrobe OS (iOS)
 A quiet wardrobe OS. See what you own, what you wear, what you don't. Works entirely on-device — no account is required and no personal data is sent to external servers. Photos and item data live in your local storage and iCloud (if enabled).

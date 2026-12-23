@@ -17,8 +17,8 @@ def load():
     for big, small, tag, k, c, o, u in re.findall(r"\{app:1,big:'([^']*)',small:'([^']*)',tag:'([^']*)',k:'(\w+)',.*?c:'(#\w+)',o:('#\w+'|INK|PAPER),.*?u:'([^']*)'\}", t):
         o = {'INK': '#0B0B10', 'PAPER': '#F4F1E8'}.get(o, o.strip("'"))
         apps.append(dict(k=k, name=big, small=small, tag=tag, c=c, o=o, store=u, about=meta['apps'].get(k, {}).get('about', '')))
-    if len(apps) != 7:
-        raise SystemExit('sitedata: expected 7 apps in walk-template.html, found %d' % len(apps))
+    if len(apps) != 8:
+        raise SystemExit('sitedata: expected 8 apps in walk-template.html, found %d' % len(apps))
     hi = re.search(r'const HOME=\[\s*\{big:"([^"]*)",small:\'([^\']*)\',txt:\'([^\']*)\'', t)
     seg = t[t.index('const ABOUT=['):t.index('];', t.index('const ABOUT=['))]
     about = re.findall(r"\{big:'([^']*)',small:'([^']*)',txt:'([^']*)'", seg)

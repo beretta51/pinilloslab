@@ -1,0 +1,76 @@
+/* Rooler on the phone, in the app's own points (402 x 874). The home, its colours, the light and the plan are pictures made by the
+   app's own renderer (ro/a); the sizes, words and colours around them are read from its SwiftUI source and its App Store screens. */
+.rox{position:relative;width:402px;height:874px;transform-origin:0 0;background:#7087F2;color:#000;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;font-weight:600;line-height:1.2;-webkit-font-smoothing:antialiased}
+.rox *{box-sizing:border-box}
+.rox .sy{display:block;flex:none;background:currentColor;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.rox .ro-sky,.rox .ro-w,.rox .ro-w>*,.rox .ro-plan{position:absolute;left:0;top:0;width:402px;height:874px;display:block}
+.rox .ro-w{transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.9,.3,1);will-change:transform}
+.rox .ro-w .pt{top:195.3px;width:360.7px;height:189.3px}
+.rox .ro-w svg{overflow:visible;transition:opacity .22s ease}
+.rox .ro-tp{position:absolute;left:0;top:0;height:22px;padding:0 8px;border-radius:11px;background:#fff;color:#2B33BF;font-size:12px;line-height:22px;white-space:nowrap}
+.rox .ro-n{position:absolute;left:0;top:0;height:30px;padding:0 11px;border-radius:15px;background:#fff;font-size:14px;line-height:30px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.14)}
+.rox .ro-names{position:absolute;left:0;top:0}
+
+/* over the home: the clock's row, the pills, the bar at the bottom */
+.rox .ro-sb{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 52px;font-size:17px;z-index:40;transition:color .3s ease}
+.rox .ro-sb span{display:flex;align-items:center;gap:6px}
+.rox .ro-p{position:absolute;top:66px;height:44px;border-radius:22px;background:#fff;box-shadow:0 5px 14px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;white-space:nowrap;z-index:20;transition:opacity .25s ease,background-color .3s ease,color .3s ease}
+.rox .ro-p .dn{opacity:.5}
+.rox .ro-sw{padding:3px}
+.rox .ro-sw b{height:38px;border-radius:19px;padding:0 11px;font-weight:600;line-height:38px;transition:background-color .22s ease,color .22s ease}
+.rox .ro-sw b.on{background:#000;color:#fff}
+.rox .ro-bar{position:absolute;left:12px;right:12px;top:772px;height:68px;border-radius:34px;background:#fff;box-shadow:0 6px 22px rgba(40,50,120,.2);display:flex;padding:0 6px;z-index:20;transition:transform .45s cubic-bezier(.3,.9,.3,1),opacity .25s ease}
+.rox .ro-bar span{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11.5px}
+.rox .ro-bar span u{height:46px;display:flex;align-items:center;padding-top:3px;text-decoration:none}
+.rox .ro-bar span.blue{color:#2B33BF}
+.rox .ro-up{position:absolute;left:12px;top:635px;width:108px;height:126px;border-radius:27px;background:#fff;box-shadow:0 6px 22px rgba(40,50,120,.2);text-align:center;font-size:13px;line-height:18px;padding-top:13px;z-index:20;transition:opacity .25s ease}
+.rox .ro-up img{display:block;width:72px;height:59px;margin:0 auto 8px}
+.rox .off{opacity:0}
+.rox .ro-bar.off,.rox .ro-card.off{transform:translateY(60px)}
+
+/* the cards */
+.rox .ro-card{position:absolute;left:12px;width:378px;bottom:34px;border-radius:36px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.2);z-index:30;overflow:hidden;transition:transform .45s cubic-bezier(.3,.9,.3,1),opacity .2s ease,background-color .3s ease,color .3s ease}
+.rox .ro-card>*{position:absolute}
+.rox .ro-card h4{left:20px;top:20px;margin:0;font-size:22px;font-weight:700;line-height:26px;letter-spacing:-.2px}
+.rox .ro-card .x{right:28px;top:28px;color:#8A8A8E}
+.rox .ro-card .ok{left:20px;top:55px;width:310px;padding-left:25px;font-size:15px;line-height:20px;color:#1C6B45}
+.rox .ro-card .ok .sy{position:absolute;left:0;top:1px}
+.rox .ro-card .sub{left:20px;top:52px;font-size:15px;line-height:20px;font-weight:400;color:#8A8A8E}
+.rox .ro-card .lb{left:20px;font-size:15px;line-height:20px}
+.rox .ro-card .nm{right:56px;font-size:15px;line-height:20px;font-weight:400;color:#8A8A8E}
+.rox .ro-card .nm.blue{color:#2B33BF;font-size:16px;right:69px;display:flex;align-items:center;gap:6px}
+.rox .ro-card .wh{right:20px;width:28px;height:28px;border-radius:50%;background:conic-gradient(from 20deg,#E8B23A,#E5483C,#C53BC0,#6A48E6,#3F9BEF,#45D69B,#8EDB4A,#E8D23A,#E8B23A)}
+.rox .ro-card .wh i{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;transition:background-color .3s ease}
+.rox .ro-card .sws{left:23px;display:flex;gap:13px}
+.rox .ro-card .sws i{position:relative;flex:none;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
+.rox .ro-card .sws i::after{content:'';position:absolute;inset:-3.5px;border-radius:50%;border:2.5px solid #2B33BF;opacity:0;transition:opacity .16s ease}
+.rox .ro-card .sws i.on::after{opacity:1}
+.rox .ro-card .bt{height:50px;border-radius:18px;background:#EEEEEF;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px}
+.rox .ro-card .bt.k{background:#000;color:#fff}
+.rox .ro-card .tm{left:20px;top:20px;font-size:17px;line-height:21px;white-space:nowrap}
+.rox .ro-card .rs{left:20px;top:41px;font-size:13px;line-height:17px;font-weight:400;color:#8A8A8E}
+.rox .ro-card .hint{left:20px;top:165px;width:338px;font-size:13px;line-height:18px;font-weight:400;color:#8A8A8E}
+.rox .ro-dial{left:31px;top:80px;width:61px;height:61px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #D6D6D8}
+.rox .ro-dial>*{position:absolute}
+.rox .ro-dial .nd{left:26.5px;top:14px;width:8px;height:33px;transform:rotate(-53deg)}
+.rox .ro-dial .nd::before,.rox .ro-dial .nd::after{content:'';position:absolute;left:0;width:8px;height:16.5px}
+.rox .ro-dial .nd::before{top:0;background:#FA3B3B;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.rox .ro-dial .nd::after{top:16.5px;background:#BDBDBF;clip-path:polygon(0 0,100% 0,50% 100%)}
+.rox .ro-dial .N{left:-10px;top:-4px;width:33px;height:33px;border-radius:50%;background:rgba(250,59,59,.34);display:flex;align-items:center;justify-content:center}
+.rox .ro-dial .N b{width:22px;height:22px;border-radius:50%;background:#FA3B3B;color:#fff;font-size:12px;line-height:22px;text-align:center;box-shadow:0 0 0 .8px rgba(255,255,255,.8)}
+.rox .ro-dial .su{left:23px;top:23px;color:#F78B1F}
+.rox .ro-hr{left:118px;top:81px;width:240px;height:14px;border-radius:7px}
+.rox .ro-hr i{position:absolute;left:-12px;top:-5px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.rox .ro-card .mo{left:130px;top:118px;font-size:17px;line-height:22px;font-weight:400;color:#2B33BF;display:flex;align-items:center;gap:6px}
+.rox .ro-card .now{right:20px;top:115px;height:28px;padding:0 10px;border-radius:14px;background:#EAEAEC;color:#2B33BF;font-size:15px;line-height:28px;font-weight:400}
+
+/* after sunset the app goes dark with the home */
+.rox.night .ro-sb{color:#fff}
+.rox.night .ro-p,.rox.night .ro-card{background:#2C2C2D;color:#fff}
+.rox.night .ro-sw b.on{background:#fff;color:#000}
+.rox.night .ro-card .mo,.rox.night .ro-card .now{color:#97A0FF}
+.rox.night .ro-card .now{background:#454547}
+.rox.night .ro-dial{box-shadow:inset 0 0 0 1.5px #5A5A5C}
+.rox.night .ro-tp{background:#111;color:#fff}
+.rox .ro-tch{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(120,120,128,.38);box-shadow:0 0 0 2px rgba(255,255,255,.88),0 2px 10px rgba(0,0,0,.28);z-index:50;opacity:0;transition:opacity .16s ease;will-change:transform}
+.rox .ro-tch.on{opacity:1}

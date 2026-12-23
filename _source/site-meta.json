@@ -8,6 +8,10 @@
    "title": "Dimmly — Task manager & habit tracker for iOS and Mac · Pinillos Lab",
    "description": "Dimmly is a task manager and habit tracker for iOS and macOS. Color-coded lists, alarms, streaks, notes, checklists, and a built-in Scoreboard."
   },
+  "/rooler": {
+   "title": "Rooler — 3D room scanner & floor plans for iPhone, iPad and Mac · Pinillos Lab",
+   "description": "Rooler scans your home with LiDAR and turns it into a 3D model and a measured floor plan. Find out if that sofa fits, and gets through the door, before you buy it."
+  },
   "/percha": {
    "title": "Percha — Wardrobe OS for iOS · Pinillos Lab",
    "description": "Percha is a quiet wardrobe OS for iOS. See what you own, what you wear, what you don’t. Works entirely on-device, no account required."
@@ -44,6 +48,10 @@
    "title": "Dimmly — Privacy policy · Pinillos Lab",
    "description": "Privacy policy for Dimmly. No accounts, no tracking, no analytics. Your tasks and habits stay on your device and sync privately through your iCloud account."
   },
+  "/rooler/privacy": {
+   "title": "Rooler — Privacy policy · Pinillos Lab",
+   "description": "Privacy policy for Rooler. No accounts, no tracking, no analytics. Your scans, photos and floor plans stay on your devices and sync privately through your iCloud account."
+  },
   "/percha/privacy": {
    "title": "Percha — Privacy policy · Pinillos Lab",
    "description": "Privacy policy for Percha. No accounts, no tracking, no analytics. Your wardrobe data stays on your device and syncs privately through your iCloud account."
@@ -73,6 +81,10 @@
   "dimmly": {
    "about": "Task manager and habit tracker for iOS and macOS. Color-coded lists, alarms, streaks, notes, checklists, and a built-in Scoreboard. Free for 5 lists, one-time upgrade for unlimited.",
    "os": "iOS, macOS"
+  },
+  "rooler": {
+   "about": "Turns your home into a 3D model and a measured floor plan with the LiDAR in an iPhone Pro or iPad Pro. Try furniture at its real size and find out if it fits, and if it gets through the door, before you buy it. Free, with a one-time Rooler Pro upgrade.",
+   "os": "iOS, iPadOS, macOS"
   },
   "percha": {
    "about": "Wardrobe OS for iOS. See what you own, what you wear, what you don't. Works entirely on-device — no account required.",

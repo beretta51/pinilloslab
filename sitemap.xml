@@ -2,12 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://pinilloslab.com/</loc><priority>1.0</priority></url>
   <url><loc>https://pinilloslab.com/dimmly/support/</loc><priority>0.6</priority></url>
+  <url><loc>https://pinilloslab.com/rooler/support/</loc><priority>0.6</priority></url>
   <url><loc>https://pinilloslab.com/percha/support/</loc><priority>0.6</priority></url>
   <url><loc>https://pinilloslab.com/solid/support/</loc><priority>0.6</priority></url>
   <url><loc>https://pinilloslab.com/gridborne/support/</loc><priority>0.6</priority></url>
   <url><loc>https://pinilloslab.com/dummo/support/</loc><priority>0.6</priority></url>
   <url><loc>https://pinilloslab.com/takekit/support/</loc><priority>0.6</priority></url>
   <url><loc>https://pinilloslab.com/dimmly/privacy/</loc><priority>0.4</priority></url>
+  <url><loc>https://pinilloslab.com/rooler/privacy/</loc><priority>0.4</priority></url>
   <url><loc>https://pinilloslab.com/percha/privacy/</loc><priority>0.4</priority></url>
   <url><loc>https://pinilloslab.com/solid/privacy/</loc><priority>0.4</priority></url>
   <url><loc>https://pinilloslab.com/gridborne/privacy/</loc><priority>0.4</priority></url>

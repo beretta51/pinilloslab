@@ -14,13 +14,13 @@ N = 4  # slides per app shown on the floating device
 os.makedirs(f'{S}/sh6', exist_ok=True)
 os.makedirs(f'{S}/ic', exist_ok=True)
 os.makedirs(f'{S}/tvr', exist_ok=True)
-apps = ['trovelo', 'dimmly', 'percha', 'solid', 'gridborne', 'dummo', 'takekit']
-icons = {'trovelo': 'trovelo.png', 'dimmly': 'dimmly.png', 'percha': 'percha.webp', 'solid': 'solid.png', 'gridborne': 'gridborne.webp', 'dummo': 'dummo.png', 'takekit': 'takekit.png'}
+apps = ['trovelo', 'dimmly', 'rooler', 'percha', 'solid', 'gridborne', 'dummo', 'takekit']
+icons = {'trovelo': 'trovelo.png', 'dimmly': 'dimmly.png', 'rooler': 'rooler.png', 'percha': 'percha.webp', 'solid': 'solid.png', 'gridborne': 'gridborne.webp', 'dummo': 'dummo.png', 'takekit': 'takekit.png'}
 b = lambda f, m='jpeg': f'data:image/{m};base64,' + base64.b64encode(open(f, 'rb').read()).decode()
 sh = {}
 for a in apps:
     sh[a] = []
-    for n in range(1, (1 if a in ('trovelo', 'dimmly', 'percha', 'solid', 'gridborne', 'takekit', 'dummo') else N) + 1):  # apps with a recreation keep one slide as the fallback
+    for n in range(1, (1 if a in ('trovelo', 'dimmly', 'rooler', 'percha', 'solid', 'gridborne', 'takekit', 'dummo') else N) + 1):  # apps with a recreation keep one slide as the fallback
         src, out = f'{R}/{a}-{n}.webp', f'{S}/sh6/{a}-{n}.jpg'
         if not os.path.exists(src):
             continue
@@ -128,6 +128,9 @@ if tvx:
 # Dimmly: its page (dim_scene.*), the app's logo from its Xcode project, SF Symbols rendered by sfsym.swift
 dlogo = 'data:image/svg+xml;base64,' + base64.b64encode(open(f'{S}/dm/dimmlyLogo.svg', 'rb').read()).decode()
 blocks.append(block('dimmly', 'const DIMCSS=' + J(rd('dim_scene.css')) + ',DIMSYM=' + rd('dm/sym.json') + ',DIMLOGO=' + J(dlogo) + ';', rd('dim_scene.js'), 'DMP'))
+# Rooler: its page (ro_scene.*), SF Symbols and the pictures of the sample home, made by the app's own renderer (ro/a); ro/info.json says where things are in them
+roimg = {f[:-5]: b(f'{S}/ro/a/{f}', 'webp') for f in sorted(os.listdir(f'{S}/ro/a')) if f.endswith('.webp')}
+blocks.append(block('rooler', 'const ROCSS=' + J(rd('ro_scene.css')) + ',ROSYM=' + rd('ro/sym.json') + ',ROINFO=' + rd('ro/info.json') + ',ROIMG=' + J(roimg) + ';', rd('ro_scene.js'), 'ROP'))
 # Percha: its page (pc_scene.*), SF Symbols and the clothing cut-outs prepared by garm.swift
 blocks.append(block('percha', 'const PCCSS=' + J(rd('pc_scene.css')) + ',PCSYM=' + rd('pc/sym.json') + ',PCG=' + J(percha()) + ';', rd('pc_scene.js'), 'PCP'))
 # Solid: its page (so_scene.*) and its SF Symbols; fonts (Anton, Archivo, Space Mono) from Google Fonts
@@ -239,8 +242,9 @@ else:
     # start it read this; where the walk runs it stays out of sight (html.js, set in the head before anything is drawn).
     hi, ab = D['hi'], D['about']
     apps = ''.join(
-        '<li><h3><a href="%s">%s</a>, %s</h3><p>%s · %s</p><p><a href="%s">App Store</a> · %s</p></li>' % (
-            'https://troveloapp.com/' if a['k'] == 'trovelo' else '/' + a['k'] + '/', e(a['name']), e(a['tag']), e(a['small']), e(a['about']), a['store'],
+        '<li><h3><a href="%s">%s</a>, %s</h3><p>%s · %s</p><p>%s · %s</p></li>' % (
+            'https://troveloapp.com/' if a['k'] == 'trovelo' else '/' + a['k'] + '/', e(a['name']), e(a['tag']), e(a['small']), e(a['about']),
+            '<a href="%s">App Store</a>' % a['store'] if a['store'] else 'Coming soon to the App Store',
             '<a href="https://troveloapp.com/support/">Support</a> · <a href="https://troveloapp.com/privacy/">Privacy policy</a>' if a['k'] == 'trovelo'
             else '<a href="/%s/support/">Support</a> · <a href="/%s/privacy/">Privacy policy</a>' % (a['k'], a['k'])) for a in D['apps'])
     static = ('<main id="txt"><h1>Pinillos Lab</h1><p><strong>' + e(hi[0]) + '</strong> ' + e(hi[1]) + '. ' + e(hi[2].replace(' Walk with me.', '')) + '</p>'

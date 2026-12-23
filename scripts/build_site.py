@@ -79,7 +79,7 @@ for d, to in REDIRECTS.items():
     print("→ " + d + "/index.html  →  " + to)
 
 # ─── sitemap.xml: the pages that are pages (the old addresses that only lead to a room are left out) ───
-APPS = ["dimmly", "percha", "solid", "gridborne", "dummo", "takekit"]
+APPS = ["dimmly", "rooler", "percha", "solid", "gridborne", "dummo", "takekit"]
 urls = [("/", "1.0")] + [("/%s/support/" % a, "0.6") for a in APPS] + [("/%s/privacy/" % a, "0.4") for a in APPS] + [("/privacy/", "0.3")]
 (ROOT / "sitemap.xml").write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

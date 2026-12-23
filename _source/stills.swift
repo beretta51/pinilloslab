@@ -4,7 +4,7 @@
 import Cocoa
 import WebKit
 let base = CommandLine.arguments[1], out = CommandLine.arguments[2]
-var jobs = ["trovelo", "dimmly", "percha", "solid", "gridborne", "dummo", "takekit"]
+var jobs = ["trovelo", "dimmly", "rooler", "percha", "solid", "gridborne", "dummo", "takekit"]
 NSApplication.shared.setActivationPolicy(.prohibited)
 func next() {
   guard !jobs.isEmpty else { exit(0) }

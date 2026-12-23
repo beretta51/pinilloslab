@@ -16,7 +16,7 @@ Then commit and push. GitHub Pages serves the repository as it is (this folder, 
 | An app's privacy policy or support page | `../policies/<app>.html`, `../policies/<app>-support.html` |
 | The site's own privacy policy | `../policies/site.html` |
 | The look of the Privacy and Support pages | `pages.css` |
-| An app's live recreation on its phone | `<xx>_scene.css` / `<xx>_scene.js` (and its pieces in `dm/ pc/ so/ gb/ du/ tk/`) |
+| An app's live recreation on its phone | `<xx>_scene.css` / `<xx>_scene.js` (and its pieces in `dm/ ro/ pc/ so/ gb/ du/ tk/`) |
 | The avatar's sculpted shape and his clothes | `sculpt.js`, then `node sculpt.js` (writes `avatar.json`); `node sculpt.js tee jeans` redoes only those pieces |
 
 `build_walk.py` makes `../index.html` and `../ui/<app>.js`; `build_pages.py` makes every other page; `sitedata.py` reads what both need.

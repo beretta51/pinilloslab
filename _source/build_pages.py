@@ -131,7 +131,8 @@ for a in APPS:
     k, name, store = a['k'], a['name'], a['store']
     icon = 'data:image/jpeg;base64,' + base64.b64encode(open(f'{S}/ic/{k}.jpg', 'rb').read()).decode()
     base = dict(c=a['c'], o=a['o'], css=CSS, fonts=FONTS, root=ROOT, home=home(k), back=name, icon=icon)
-    row = lambda other, otherT: f'<a class="pill k" href="{store}" target="_blank" rel="noopener">Get {name} on the App Store ↗</a><a class="pill" href="{other}">{otherT} →</a>'
+    get = f'<a class="pill k" href="{store}" target="_blank" rel="noopener">Get {name} on the App Store ↗</a>' if store else f'<a class="pill k" href="{home(k)}">{name} · coming soon</a>'   # an app that is not out yet has no address
+    row = lambda other, otherT: get + f'<a class="pill" href="{other}">{otherT} →</a>'
     # Privacy: one sheet of paper
     secs, upd = sections(k)
     t, d = f'{name} · Privacy policy · Pinillos Lab', R.get(f'/{k}/privacy', {}).get('description', f'Privacy policy for {name}, an app by Pinillos Lab.')
@@ -174,10 +175,10 @@ if not PROTO:
         k, name = a['k'], a['name']
         icon = 'data:image/jpeg;base64,' + base64.b64encode(open(f'{S}/ic/{k}.jpg', 'rb').read()).decode()
         body = (f'<p class="lab dim">{esc(a["small"])}</p><section><h2 class="big">{esc(name)}, {esc(a["tag"])}.</h2><p>{esc(a["about"])}</p></section>'
-                f'<section><h2 class="lab">— More</h2><ul><li><a href="{a["store"]}">{esc(name)} on the App Store</a></li><li><a href="/{k}/support/">Support</a></li><li><a href="/{k}/privacy/">Privacy policy</a></li><li><a href="/">All the apps by Pinillos Lab</a></li></ul></section>')
+                f'<section><h2 class="lab">— More</h2><ul><li>' + (f'<a href="{a["store"]}">{esc(name)} on the App Store</a>' if a['store'] else 'Coming soon to the App Store') + f'</li><li><a href="/{k}/support/">Support</a></li><li><a href="/{k}/privacy/">Privacy policy</a></li><li><a href="/">All the apps by Pinillos Lab</a></li></ul></section>')
         plain(f'{k}/index.html', f'/{k}/', f'/#{k}', a['c'], a['o'], icon, esc(name), esc(a['tag']),
-              f'<a class="pill k" href="{a["store"]}" target="_blank" rel="noopener">Get {esc(name)} on the App Store ↗</a><a class="pill" href="/{k}/support/">Support →</a><a class="pill" href="/{k}/privacy/">Privacy policy →</a>', body, name,
-              entity={'@type': 'SoftwareApplication', 'name': name, 'description': a['about'], 'operatingSystem': D['meta']['apps'][k].get('os', ''), 'installUrl': a['store'], 'url': f'{sitedata.SITE}/{k}/', 'author': {'@id': sitedata.SITE + '/#eduardo'}})
+              (f'<a class="pill k" href="{a["store"]}" target="_blank" rel="noopener">Get {esc(name)} on the App Store ↗</a>' if a['store'] else '') + f'<a class="pill" href="/{k}/support/">Support →</a><a class="pill" href="/{k}/privacy/">Privacy policy →</a>', body, name,
+              entity={'@type': 'SoftwareApplication', 'name': name, 'description': a['about'], 'operatingSystem': D['meta']['apps'][k].get('os', ''), **({'installUrl': a['store']} if a['store'] else {}), 'url': f'{sitedata.SITE}/{k}/', 'author': {'@id': sitedata.SITE + '/#eduardo'}})
         n += 1
     # Wealth Square is not out yet and has no room: its old address stays alive and leads home
     ws = D['meta']['apps'].get('wealth-square', {})
