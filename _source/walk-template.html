@@ -389,9 +389,11 @@ prop('phone',g=>{const ph=new THREE.Group(),body=new THREE.Mesh(new THREE.Extrud
 /* filming himself: the phone stands upright, its back to us and its screen to his face, whatever the arm is doing */
 const QSELF=new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI-.1,.3,0,'YXZ')),Q1=new THREE.Quaternion(),Q2=new THREE.Quaternion();
 prop('trophy',g=>{const q=new THREE.Group();q.rotation.z=Math.PI/2;g.add(q);q.add(box(.1,.03,.1,dark,0,.062,0));const st=new THREE.Mesh(new THREE.CylinderGeometry(.02,.014,.1,12),gold);st.position.y=.02;q.add(st);const st2=new THREE.Mesh(new THREE.CylinderGeometry(.014,.02,.07,12),gold);st2.position.y=.11;q.add(st2);const cup=new THREE.Mesh(new THREE.CylinderGeometry(.08,.032,.14,24),gold);cup.position.y=.21;q.add(cup);[-1,1].forEach(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(.038,.008,8,18),gold);h.position.set(s*.082,.215,0);q.add(h)});g.position.set(0,-.08,.014)});
-prop('padel',g=>{const q=new THREE.Group();q.rotation.z=Math.PI/2;g.add(q);const lime=M('#E4FF3A',.5),hd=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.028,30),lime);hd.rotation.x=Math.PI/2;hd.scale.z=1.16;hd.position.y=.31;q.add(hd);
+const PADW=.42;/* how far the handle lies along his palm, not straight across it */
+prop('padel',g=>{const q=new THREE.Group();q.rotation.z=-Math.PI/2-PADW;g.add(q);const lime=M('#E4FF3A',.5),hd=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.028,30),lime);hd.rotation.x=Math.PI/2;hd.scale.z=1.16;hd.position.y=.31;q.add(hd);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,8,30),dark);rim.scale.y=1.16;rim.position.y=.31;q.add(rim);q.add(box(.03,.2,.03,dark,0,.06,0));q.add(box(.07,.07,.024,dark,0,.185,0));
  [[0,.31],[-.045,.345],[.045,.345],[-.045,.275],[.045,.275],[0,.385],[0,.235]].forEach(d=>{[-1,1].forEach(sg=>{const o=new THREE.Mesh(new THREE.CircleGeometry(.011,10),B('#17171C'));o.position.set(d[0],d[1],sg*.0146);if(sg<0)o.rotation.y=Math.PI;q.add(o)})});g.position.set(0,-.08,.014)});
+aB.hand.add(props.padel);
 prop('coins',g=>{g.userData.c=[0,1,2].map(i=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.013,24),gold);g.add(c);return c})});
 const suit=new THREE.Group();suit.add(box(.3,.44,.19,M('#FFD60A',.5),0,.3,0));suit.add(box(.305,.02,.195,dark,0,.2,0));suit.add(box(.305,.02,.195,dark,0,.4,0));
 [-1,1].forEach(s=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.36,8),steel);h.position.set(s*.08,.69,0);suit.add(h);const w=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.03,14),dark);w.rotation.z=Math.PI/2;w.position.set(s*.13,.04,0);suit.add(w)});
@@ -403,8 +405,73 @@ const dstrip=[0,1,2,3,4].map(()=>{const g=new THREE.Group(),m=new THREE.Mesh(new
  const ln=new THREE.Mesh(new THREE.ShapeGeometry(rrShape(.19,.02,.01),6),B('#FFFFFF'));ln.position.set(-.115,0,.0185);g.add(ln);const dot=new THREE.Mesh(new THREE.RingGeometry(.017,.024,22),B('#FFFFFF'));dot.position.set(.195,0,.0185);g.add(dot);g.userData.m=m.material;strips.add(g);return g});
 let dimT=0,dimN=-1;const DIMC=2.5;
 /* padel, on the court at the foot of the mountain: shorts (bare shins), a racket, a ball that goes over the net, off the floor, off the far glass and back */
-let shortsOn=false,padT=0;const PADC=2.2;
+let shortsOn=false,padT=0;
 function setShorts(on){shortsOn=on;dress(look)}
+/* ---------- padel: a real forehand. The whole body plays it: he waits on bent knees, splits as the ball comes off the glass, turns sideways with the racket
+   back, steps into the ball, the hips open before the shoulders and these before the arm, he meets it in front of him, finishes over the other shoulder
+   and goes back to wait. Everything is given in the court's own axes, from the spot he stands on, in his own units: x to the net, y up, z to us;
+   angles in degrees, 0 = facing us, 90 = facing the net. The joints are then worked out so that hands and feet are exactly where they are asked to be ---------- */
+/* the ball's flight, in seconds, all under true gravity: to the far floor, up to the glass, over the net to his side, and up to the racket */
+const PADF=[.76,.19,.8,.39],PADC=PADF[0]+PADF[1]+PADF[2]+PADF[3],PADY=1,PG=9.8;
+/* seconds from the hit | pelvis: x, z, how low, turn | chest: turn, bend | racket wrist xyz | where the racket points xyz | its elbow's side xyz | other wrist xyz | its elbow's side xyz */
+const PADK=[
+[0,    .08,.02,.10,60, 50,10,  .15,1.04,.40, -.06,-.06,1,    .3,-1,-.2,   .35,1.14,.02,  .1,-1,-.3],
+[.10,  .11,.01,.09,68, 66,9,   .33,1.13,.36,  .38,.12,.90,   .1,-1,.2,   .30,1.12,-.12, -.2,-1,-.3],
+[.22,  .13,0,.08,  74, 82,7,   .46,1.26,.15,  .80,.55,.12,   0,-1,.5,   .24,1.12,-.26, -.4,-1,-.3],
+[.38,  .12,0,.075, 77, 90,6,   .45,1.33,.05,  .58,.80,-.15,  0,-1,.6,   .25,1.18,-.30, -.3,-1,-.4],
+[.52,  .09,0,.075, 73, 82,8,   .43,1.30,.06,  .56,.82,-.15,  -.1,-1,.6,   .26,1.18,-.29, -.3,-1,-.4],
+[.82,  .02,0,.09,  56, 56,12,  .31,1.12,.14,  .62,.70,-.12,  -.2,-1,.6,   .40,1.20,-.02, -.2,-1,-.6],
+[1.06, 0,0,.10,    50, 48,13,  .30,1.10,.16,  .60,.72,-.05,  -.2,-1,.6,   .40,1.19,.02,  -.2,-1,-.6],
+[1.28, -.04,.01,.10,40,20,8,   -.10,1.16,.42, -.62,.76,.20,  -.4,-1,.2,   .22,1.24,.36,  .2,-1,.1],
+[1.62, -.10,.02,.12,16,-14,6,  -.47,1.20,.20, -.62,.72,.22,  -.2,-1,0,  .58,1.22,.34,  .3,-1,-.2],
+[1.86, -.05,.02,.14,24,-6,9,   -.50,1.00,.27, -.92,-.05,.35, .1,-1,-.2,  .57,1.16,.34,  .3,-1,-.2],
+[2.04, .03,.02,.12,46, 24,11,  -.20,.96,.43,  -.72,-.14,.66, 0,-1,.1,   .46,1.14,.22,  .3,-1,-.2]];
+/* the feet: seconds | x, z, turn, height, heel up (degrees). [the net-side foot, the near one] */
+const PADT=[[
+[0,.33,.0,46,0,0],[.44,.33,.0,46,0,0],[.60,.25,-.09,56,.05,8],[.74,.17,-.17,62,0,0],[.90,.17,-.17,62,0,0],[.97,.17,-.18,62,.035,6],[1.06,.17,-.19,60,0,0],[1.22,.17,-.19,46,0,6],[1.66,.15,-.12,36,0,24],[1.82,.26,-.05,40,.06,4],[1.98,.33,.0,46,0,0]],[
+[0,-.26,.12,34,0,20],[.20,-.25,.12,52,0,40],[.36,-.22,.13,60,0,42],[.48,-.17,.17,62,.06,20],[.60,-.12,.21,62,0,0],[.90,-.12,.21,62,0,0],[.97,-.12,.22,62,.035,6],[1.06,-.12,.23,56,0,0],[1.20,-.20,.17,26,.05,0],[1.36,-.28,.12,6,0,0],[1.90,-.28,.12,6,0,0]]];
+/* where the racket meets the ball, in the same axes */
+const padHit=new THREE.Vector3(),padMid=new THREE.Vector3();
+/* a smooth curve through the rows of a table that goes round and round, with no overshoot: a planted foot stays planted */
+function track(K,t,out){const n=K.length;let i=n-1;while(i>0&&K[i][0]>t)i--;const at=k=>K[(k+n)%n],tm=k=>at(k)[0]+PADC*Math.floor(k/n),t1=tm(i),h=tm(i+1)-t1,h0=t1-tm(i-1),h2=tm(i+2)-tm(i+1),u=(t-t1)/h,a=at(i-1),b=at(i),c=at(i+1),d=at(i+2),u2=u*u,u3=u2*u;
+ for(let k=1;k<b.length;k++){const s0=(b[k]-a[k])/h0,s1=(c[k]-b[k])/h,s2=(d[k]-c[k])/h2,m1=s0*s1>0?3*(h0+h)/((2*h+h0)/s0+(h+2*h0)/s1):0,m2=s1*s2>0?3*(h+h2)/((2*h2+h)/s1+(h2+2*h)/s2):0;
+  out[k-1]=(2*u3-3*u2+1)*b[k]+(u3-2*u2+u)*h*m1+(3*u2-2*u3)*c[k]+(u3-u2)*h*m2}return out}
+const PADR=new THREE.Quaternion(),PQ=[...Array(8)].map(()=>new THREE.Quaternion()),PV=[...Array(12)].map(()=>new THREE.Vector3()),PM=new THREE.Matrix4(),YUP=new THREE.Vector3(0,1,0),XUP=new THREE.Vector3(1,0,0),RAD=Math.PI/180,pK=[],pF=[];let padE=0,padOn=false,padH=0,padV=0;
+/* a limb of two bones: how it hangs from its joint so that its end is at a point, bending to one side. sg: 1 a knee, -1 an elbow. Returns the bend; q: the first bone's turn */
+function limb(from,to,l1,l2,side,sg,q){const d=PV[8].copy(to).sub(from),L=clamp(d.length(),Math.abs(l1-l2)+.02,(l1+l2)*.997);d.normalize();const cb=clamp((L*L-l1*l1-l2*l2)/(2*l1*l2),-1,1),b=sg*Math.acos(cb),c=(l1+l2*cb)/L,s=l2*Math.sin(b)/L;
+ const p=PV[9].copy(side).addScaledVector(d,-side.dot(d)).normalize().multiplyScalar(sg),x=PV[10].crossVectors(d,p).negate(),y=PV[11].copy(d).multiplyScalar(-c).addScaledVector(p,-s);PM.makeBasis(x,y,PV[7].crossVectors(x,y));q.setFromRotationMatrix(PM);return b}
+/* his pose t seconds after the hit, e: how much of it (he eases in and out of it). Returns the middle of the racket */
+function padPose(t,e){const k=track(PADK,t,pK);
+ /* a phone's screen is narrow: there he takes the racket back shorter, and more towards us */
+ if(Pm){k[6]*=k[6]<0?.8:1;if(k[9]<0){k[11]+=-k[9]*.45;k[9]*=.62}}
+ const qa=PQ[0].setFromAxisAngle(YUP,PADY),qai=PQ[1].copy(qa).invert(),mix=(o,q)=>o.quaternion.slerp(q,e);
+ /* pelvis and chest, in the court's axes */
+ const qh=PQ[2].setFromAxisAngle(YUP,k[3]*RAD),hp=PV[0].set(k[0],.92-k[2],k[1]);
+ const qt=PQ[3].setFromAxisAngle(YUP,k[4]*RAD).multiply(PQ[7].setFromAxisAngle(XUP,k[5]*RAD));
+ const tp=PV[1].copy(hp);tp.y+=.05;
+ /* legs first: the feet do not care what the rest does */
+ [lA,lB].forEach((l,i)=>{const f=track(PADT[i],t,pF),yw=f[2]*RAD,pt=f[4]*RAD,sd=i?-1:1;
+  /* heel up: he turns over the ball of the foot, .13 ahead of the ankle and .1 under it */
+  const fw=.13-(.13*Math.cos(pt)-.1*Math.sin(pt)),up=.1*Math.cos(pt)+.13*Math.sin(pt)+f[3],to=PV[2].set(f[0]+Math.sin(yw)*fw,up,f[1]+Math.cos(yw)*fw),from=PV[3].set(sd*.108,-.02,0).applyQuaternion(qh).add(hp);
+  const mid=(yw+k[3]*RAD)/2+sd*.12,b=limb(from,to,.4,.4,PV[4].set(Math.sin(mid),.15,Math.cos(mid)),1,PQ[4]);
+  PQ[5].copy(PQ[4]).multiply(PQ[7].setFromAxisAngle(XUP,b)).invert();PQ[6].setFromAxisAngle(YUP,yw).multiply(PQ[7].setFromAxisAngle(XUP,pt));mix(l.ft,PQ[5].multiply(PQ[6]));
+  mix(l.th,PQ[5].copy(qh).invert().multiply(PQ[4]));l.kn.rotation.x=lerp(l.kn.rotation.x,b,e)});
+ /* arms */
+ const qti=PQ[6].copy(qt).invert();
+ [aB,aA].forEach((a,i)=>{const o=i?15:6,from=PV[2].set(i?.255:-.255,.49,0).applyQuaternion(qt).add(tp),to=PV[3].set(k[o],k[o+1],k[o+2]),sd=i?PV[4].set(k[18],k[19],k[20]):PV[4].set(k[12],k[13],k[14]),b=limb(from,to,.27,.258,sd,-1,PQ[4]);
+  if(!i){/* the racket: it points where asked, its face square to the forearm's plane, as a hand holds it; around the hit, square to where the ball goes */
+   const fq=PQ[5].copy(PQ[4]).multiply(PQ[7].setFromAxisAngle(XUP,b)),el=PV[5].set(0,1,0).applyQuaternion(fq),D=PV[6].set(k[9],k[10],k[11]).normalize(),fl=1-sm(Math.min(t,PADC-t)/.22),Z=PV[9].crossVectors(D,el).normalize().lerp(PV[8].set(-D.z,0,D.x).normalize(),fl),P=PV[10].crossVectors(Z,D).normalize(),ck=Math.cos(PADW),sk=Math.sin(PADW),
+    X=PV[8].copy(D).multiplyScalar(ck).addScaledVector(P,sk),Y=PV[11].copy(P).multiplyScalar(ck).addScaledVector(D,-sk);PM.makeBasis(X,Y,Z.crossVectors(X,Y));const hq=PQ[7].setFromRotationMatrix(PM);
+   const w=PV[7].set(0,-.258,0).applyQuaternion(fq).add(from).addScaledVector(PV[5].set(0,-1,0).applyQuaternion(PQ[4]),.27);padMid.copy(w).addScaledVector(Y,-.08*1.27).addScaledVector(Z,.014*1.27).addScaledVector(D,.31*1.27);
+   a.hand.quaternion.slerp(fq.invert().multiply(hq),e)}
+  else a.hand.quaternion.slerp(PQ[7].identity(),e);
+  /* the turn of the arm about itself is shared out: a little at the shoulder, so the sleeve does not wring, the rest at the elbow, where the bare arm is round */
+  const sh=PQ[5].copy(qti).multiply(PQ[4]),dn=PV[5].set(0,-1,0).applyQuaternion(sh),sw=PQ[7].setFromUnitVectors(PV[6].set(0,-1,0),dn),tw=PADR.copy(sw).invert().multiply(sh),an=2*Math.atan2(tw.y*Math.sign(tw.w||1),Math.abs(tw.w));
+  sw.multiply(tw.setFromAxisAngle(YUP,an*.3));mix(a.sh,sw);mix(a.el,PADR.copy(sw).invert().multiply(sh).multiply(PQ[4].setFromAxisAngle(XUP,b)))});
+ mix(torso,PQ[5].copy(qh).invert().multiply(qt));mix(hips,PQ[5].copy(qai).multiply(qh));hp.applyQuaternion(qai);hips.position.lerp(hp,e)}
+/* where the ball is t seconds after the hit */
+function padBall(t,out){const g=courtX(),h=hgt(g.cx),R=.05,s=av.scale.x,A=PV[2],B=PV[3];const P=[[g.st+padHit.x*s,h+padHit.y*s,.6+padHit.z*s],[g.bnc,h+R,.55],[g.end-R-.01,h+.62,.4],[g.own,h+R,.95]];let i=0;while(i<3&&t>=PADF[i]){t-=PADF[i];i++}
+ const a=P[i],b=P[(i+1)%4],T=PADF[i],u=t/T,q=i?u:u*(2.7-3.1*u+1.4*u*u);/* it leaves faster than the racket, and slows down */return out.set(lerp(a[0],b[0],q),a[1]+(b[1]-a[1]+.5*PG*T*T)/T*t-.5*PG*t*t,lerp(a[2],b[2],u))}
 const pball=ball(.05,M('#E4FF3A',.5));pball.castShadow=true;pball.visible=false;scene.add(pball);
 /* TakeKit: the script floats beside the phone he films himself with, drawn as the app's guide draws it: the word being said is white,
    the words already said turn red, the rest wait at half strength; when a line is done the lines move up one */
@@ -570,7 +637,7 @@ function setFace(T,dt,c){const {kind,act,sp,idl,meg,ride,s}=c,Q=Pm?-1:1;Object.a
  else if(kind==='phone'){feel(MOOD.soft,act);feel({y:-1,x:.25,u:.8},act*(1-pulse(T%6.5,4,5.9,.2)));feel(MOOD.big,pulse(T%6.5,4,5.9,.2)*act)}
  else if(kind==='free'){const u=freeT/FREC%1;feel(MOOD.big,act);feel({y:.9},act);feel(MOOD.laugh,pulse(u,.12,.74,.08)*act)}
  else if(kind==='desk'){const q=T%6,up=pulse(q,3.2,5.8,.3);feel(MOOD.focus,act);feel({y:-1,x:.1},act);feel(MOOD.big,up*act);feel({x:0,y:0,u:1.5,k:0},up*act)}
- else if(kind==='padel'){const u=padT/PADC%1;feel(MOOD.focus,act);feel({x:clamp((pball.position.x-X)*.5,-1,1),y:clamp((pball.position.y-av.position.y-2)*.6,-.7,.9),n:.16},act);feel(MOOD.effort,Math.max(pulse(u,-.2,.14,.06),pulse(u,.9,1.2,.05))*act);feel(MOOD.big,pulse(u,.3,.6,.06)*act)}
+ else if(kind==='padel'){const u=padT/PADC%1;feel(MOOD.focus,act);feel({x:clamp((pball.position.x-X)*.5,-1,1),y:clamp((pball.position.y-av.position.y-2)*.6,-.7,.9),n:.16},act);feel(MOOD.effort,Math.max(pulse(u,-.2,.1,.05),pulse(u,.93,1.2,.04))*act);feel(MOOD.big,pulse(u,.2,.46,.06)*act)}
  else feel(MOOD.big,act*.5);
  /* rolling along, and the faster the merrier; the menu's hole; the fall */
  if(sk>.05){feel(MOOD.big,sk*clamp(sp*.6,0,1));feel({o:1.42,s:1,w:.97,a:.014,b:.014},sk*clamp((sp-5)/3,0,1))}
@@ -603,7 +670,7 @@ const hairT=trail(head,[0,.06,-.04],150,6.5,1.1,.06,.05),hemT=trail(hips,[0,0,0]
 /* once a frame, when his pose is settled */
 function swing(T,dt){const f=FITS[look],loose=(f.sw==null?1:f.sw)*(1-.6*sm(sit)),still=reduce?0:1;pull(hairT,dt);pull(hemT,dt);const bare=!f.cap,hat=[].concat(f.wear||[]).some(w=>w==='beach'||w==='winter'||w==='knight');
  {const F=hairT,q=still;SWAY.uHl.value.set(F.d.x*q,F.d.y*q,F.d.z*q,F.tw*q);SWAY.uHm.value.set(.035*F.fly*q,.009*clamp((F.sp-2)/9,0,1)*q,bare&&!hat&&f.wear!=='sport'?.14:0,T);SWAY.uHt.value=bare&&f.wear==='sport'?.45:0}
- {const F=hemT,q=still*loose,l=F.d.length();SWAY.uCl.value.set(F.d.x*q,F.d.y*.6*q,F.d.z*q,F.tw*.8*q);SWAY.uCm.value.set(.03*F.fly*q,Math.min(.016,.35*l+.012*F.fly)*q,T*2+F.p.x*3,0)}
+ {const F=hemT,q=still*loose,l=F.d.length();SWAY.uCl.value.set(F.d.x*q,F.d.y*.6*q,F.d.z*q,F.tw*.8*q);SWAY.uCm.value.set(.03*F.fly*q+.035*padE,Math.min(.016,.35*l+.012*F.fly)*q,T*2+F.p.x*3,0)}
  slv.forEach((s,i)=>{const at=s.a.sh.rotation.x;if(!s.on){s.on=true;s.p=at}const m=Math.max(1,Math.ceil(dt/.0085)),h=dt/m;for(let j=0;j<m;j++){s.v+=((at-s.p)*260-s.v*15)*h;s.p+=s.v*h}const g=clamp((at-s.p)*.05,-.016,.016)*still*loose*(CLOTH.tee.visible?1:0);if(i)SWAY.uSl.value.y=g;else SWAY.uSl.value.x=g})}
 let mx=0,my=0,hy=0,hx=0,sq=0,sv=0,moving=false;
 /* a skateboard for long trips: long axis along the corridor */
@@ -844,8 +911,8 @@ function fit(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;LOW=fal
    tallDev: does this room have an upright device · stopX: where he stands in room i · camO: how far the camera sits to his left, eased */
 const EO=.42,tallDev=s=>{if(!s||!s.app)return false;const d=s.ui&&UIDOM[s.ui],a=s.sm&&s.sm.naturalWidth?s.sm.naturalWidth/s.sm.naturalHeight:d?(d.a||402/874):0;return a>0&&a<=1.2},
  courtOff=()=>Pm?(CK?-.7:-.3):.06*PW,stopX=i=>i*PW+(Pm&&ST[i]&&(CK?!ST[i].court:WORLD==='home'&&tallDev(ST[i]))?EO:0)+(ST[i]&&ST[i].court?courtOff():0);let camO=0;
-/* the court, along the walk: its middle, where he stands, the far glass, where he meets the ball, the net, where the ball lands, its near edge */
-const courtX=()=>{const cx=(ABOUT.length-1)*PW,st=cx+courtOff(),end=cx+(Pm?1.03:.46*PW),hit=st+.88;return{cx,st,end,hit,net:hit+.38*(end-hit),bnc:hit+.72*(end-hit),left:cx-(Pm?.5:.47)*PW}};
+/* the court, along the walk: its middle, where he stands, the far glass, the net, where the ball lands on his side and on the other, its near edge */
+const courtX=()=>{const cx=(ABOUT.length-1)*PW,st=cx+courtOff(),end=cx+(Pm?1.03:.46*PW),net=st+(Pm?.67*(end-st):1.46);return{cx,st,end,net,own:net-(Pm?.34:.62),bnc:net+.62*(end-net),left:cx-(Pm?.5:.47)*PW}};
 let X=0,goal=0,vx=0,lastIn=-1e9,face=0,amt=0,phi=0,still=0,act=0,zone=0,cur=-1,last=0,drag=null,keys={},spin=0,tr=null,homeAt=0,sk=0,skOn=false,lc=0,gg=0;
 const maxX=()=>stopX(ST.length-1),touch=t=>{lastIn=t};
 const strip=$('#strip'),rsc=$('#rscroll'),ctas=$('#ctas'),dimEl=$('#dim'),fadeEl=$('#fade');let tabs=[],tint='',tintN=0,fadeOn=false;
@@ -925,11 +992,11 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
  const sn=Math.sin(phi),cs=Math.cos(phi),a=amt*(1-sk),run=clamp((sp-3.6)/2.6,0,1)*(1-sk),kind=s.act||'none',P=POSE[kind]||POSE.none,hold=kind==='suitcase'||kind==='balloons'?zone:act;
  if(moving&&sp<.3)sv=-.55;moving=sp>.7;sv+=(-sq*95-sv*11)*dt;sq+=sv*dt;
  av.position.x=X;if(avIn<1&&av.visible){avIn=Math.min(1,avIn+dt*3);hips.scale.setScalar(Math.max(.001,1-Math.pow(1-avIn,3)))}blob.position.x=X;sun.position.set(X-2.4,5.8+gy,5.4);sun.target.position.set(X,1.2+gy,0);shF.position.x=X;shW.position.x=X;
- av.rotation.y=face+(kind==='outfit'?spin:0)+(kind==='padel'?.5*act:0)+(Pm?-.4:.45)*(atDesk?1.2:1)*sm(sit);
+ av.rotation.y=face+(kind==='outfit'?spin:0)+PADY*padE+(Pm?-.4:.45)*(atDesk?1.2:1)*sm(sit);
  hips.position.y=.92+(Math.cos(phi*2)*.022-.022)*a+Math.sin(T*1.9)*.004*(1-a)+sq*.07;hips.rotation.z=cs*.045*a+Math.sin(T*.8)*.016*(1-a);hips.rotation.y=sn*.09*a;
  torso.rotation.x=.07*a+.13*run;torso.rotation.y=-sn*.2*a;torso.rotation.z=-cs*.035*a-Math.sin(T*.8)*.012*(1-a);torso.scale.y=1+Math.sin(T*1.9)*.01*(1-a);
  const idl=(1-a)*(1-act*.6);hy+=(mx*.9*idl-hy)*Math.min(1,dt*5);hx+=(my*.42*idl-hx)*Math.min(1,dt*5);
- head.rotation.y=sn*.1*a+hy+Math.sin(T*.6)*.05*idl;head.rotation.x=hx-.05*run+(kind==='phone'?.3*act:kind==='dim'?.08*act:(kind==='trophy'||kind==='sword'?-.06*act:0));if(kind==='dim')head.rotation.y+=.2*act;if(kind==='selfie')head.rotation.y+=.14*act;if(kind==='padel')head.rotation.y+=.22*act;if(kind==='free')head.rotation.x-=.2*act;head.rotation.z=Math.sin(T*.9)*.02*(1-a);
+ head.rotation.y=sn*.1*a+hy+Math.sin(T*.6)*.05*idl;head.rotation.x=hx-.05*run+(kind==='phone'?.3*act:kind==='dim'?.08*act:(kind==='trophy'||kind==='sword'?-.06*act:0));if(kind==='dim')head.rotation.y+=.2*act;if(kind==='selfie')head.rotation.y+=.14*act;if(kind==='free')head.rotation.x-=.2*act;head.rotation.z=Math.sin(T*.9)*.02*(1-a);
  const str=.62+.2*run,kb=1.05+.5*run;
  lA.th.rotation.x=-sn*str*a;lB.th.rotation.x=sn*str*a;lA.kn.rotation.x=Math.max(0,cs)*kb*a+.02;lB.kn.rotation.x=Math.max(0,-cs)*kb*a+.02;
  lA.ft.rotation.x=-(lA.th.rotation.x+lA.kn.rotation.x)*.55-Math.max(0,sn)*.34*a;lB.ft.rotation.x=-(lB.th.rotation.x+lB.kn.rotation.x)*.55-Math.max(0,-sn)*.34*a;
@@ -941,7 +1008,6 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
  if(kind==='balloons'){aB.sh.rotation.x=lerp(aB.sh.rotation.x,-2.75,act);aB.sh.rotation.z=lerp(aB.sh.rotation.z,-(.45+Math.sin(T*7)*.28),act);aB.el.rotation.x=lerp(aB.el.rotation.x,-.5,act)}
  let px=P[0],pz=P[1],pe=P[2];if(window.__pose)[px,pz,pe]=window.__pose;/* to try an arm pose while working on it */
  if(kind==='wave')pz+=Math.sin(T*7)*.28;if(kind==='curl')pe=-1.25+Math.sin(T*3.2)*.95;if(kind==='sword')px+=Math.sin(T*2.4)*.16;if(kind==='trophy')px+=Math.sin(T*3)*.05;
- if(kind==='padel'){const u=padT/PADC%1,KF=[[0,-.75,1.05,-.15],[.16,-1.6,.5,-.6],[.5,-.5,.6,-.9],[.82,.35,.8,-.5],[1,-.75,1.05,-.15]];let i=0;while(i<KF.length-2&&u>=KF[i+1][0])i++;const a=KF[i],b=KF[i+1],t=sm((u-a[0])/(b[0]-a[0]));px=lerp(a[1],b[1],t);pz=lerp(a[2],b[2],t);pe=lerp(a[3],b[3],t)}
  if(kind==='dim'){const u=dimT/DIMC%1,off=sm((u-.5)/.16)*(1-sm((u-.86)/.13));pz=.16+.5*(sm((u-.2)/.3)-sm((u-.7)/.28));pe=-.2-.42*off}
  /* Dummo: the megaphone waits in front of his chest; every few seconds it goes up to his mouth for the call, and down again */
  let meg=0;if(kind==='direct'){megT=act>.5?megT+dt:MEGC*.78;if(window.__megu!=null)megT=MEGC*window.__megu;const u=megT/MEGC%1;meg=sm(u/.1)*(1-sm((u-.46)/.12));px=lerp(px,SHOUT[0],meg);pz=lerp(pz,SHOUT[1],meg);pe=lerp(pe,SHOUT[2],meg)}
@@ -950,7 +1016,7 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
  /* 2008: his other hand shows the screen */
  if(kind==='laptop'){aB.sh.rotation.x=lerp(aB.sh.rotation.x,-.2,act);aB.sh.rotation.z=lerp(aB.sh.rotation.z,-.75+Math.sin(T*2.2)*.05,act);aB.el.rotation.x=lerp(aB.el.rotation.x,-.9,act)}
  aA.sh.rotation.x=lerp(sn*sw*a-sway,px,hold);aA.sh.rotation.z=lerp(.12+.04*a,pz,hold);aA.el.rotation.x=lerp(-(eb+Math.max(0,-sn)*.3*a),pe,hold);
- const grip=hold>.5&&(kind==='curl'||kind==='sword'||kind==='trophy'||kind==='suitcase'||kind==='selfie'||kind==='padel'||kind==='direct'||kind==='balloons');aA.open.visible=!grip;aA.fist.visible=grip;aA.hand.rotation.y=(kind==='sword'||kind==='trophy'||kind==='selfie'||kind==='padel')?hold*Math.PI/2:0;
+ const grip=hold>.5&&(kind==='curl'||kind==='sword'||kind==='trophy'||kind==='suitcase'||kind==='selfie'||kind==='direct'||kind==='balloons');aA.open.visible=!grip;aA.fist.visible=grip;aA.hand.rotation.y=(kind==='sword'||kind==='trophy'||kind==='selfie')?hold*Math.PI/2:0;
  for(const k in props){const on=(k===kind||(k==='phone'&&kind==='selfie')||(k==='dumbbell'&&kind==='curl'))&&act>.04;props[k].visible=on;if(on)props[k].scale.setScalar(Math.min(1,act*1.2))}
  if(props.direct.visible){const g=props.direct;aA.hand.getWorldQuaternion(Q1).invert();av.getWorldQuaternion(Q2);g.quaternion.copy(Q1).multiply(Q2).multiply(Pm?QMEGP:QMEG);const on=meg>.9;g.userData.call.visible=on;g.userData.q.rotation.z=on?Math.sin(T*46)*.03:0;if(on)g.userData.call.scale.setScalar(.8+.5*(T*3.2%1))}
  if(props.laptop.visible){aA.hand.getWorldQuaternion(Q1).invert();av.getWorldQuaternion(Q2);props.laptop.quaternion.copy(Q1).multiply(Q2).multiply(QLAP)}
@@ -969,10 +1035,6 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
    if(n!==dimN){dimN=n;dstrip.forEach((g,i)=>g.userData.m.color.copy(C(STRIPC[(n+i)%STRIPC.length])))}strips.scale.setScalar(Math.min(1,act*1.2));strips.position.x=Pm?.41:.5;
    dstrip.forEach((g,i)=>{const y=-i*.13+(i?up*.13:0);if(i===0){g.position.set(.27*go+.3*fly,y+.07*fly,0);g.rotation.z=-.55*fly;g.scale.setScalar(Math.max(.001,1-fly))}else{g.position.set(0,y,0);g.scale.setScalar(i===4?Math.max(.001,up):1)}})}
   else if(dimT){dimT=0;dimN=-1}}
- {const on=kind==='padel'&&act>.04;pball.visible=on&&act>.5;if(on){padT+=dt;if(window.__padu!=null)padT=PADC*window.__padu;const u=padT/PADC%1,g=courtX(),h=hgt(g.cx);
-   const P0=[g.hit,h+1],Bn=[g.bnc,h+.05],Wp=[g.end-.06,h+.72];let a,b,t,pk;if(u<.36){a=P0;b=Bn;t=u/.36;pk=.75}else if(u<.5){a=Bn;b=Wp;t=(u-.36)/.14;pk=.1}else{a=Wp;b=P0;t=(u-.5)/.5;pk=.55}
-   pball.position.set(lerp(a[0],b[0],t),lerp(a[1],b[1],t)+pk*4*t*(1-t),.35)}
-  else if(padT)padT=0}
  {const on=kind==='selfie'&&act>.04;cue.visible=on;if(on){cueT+=dt;if(window.__cueu!=null)cueT=CUEC*window.__cueu;const n=Math.floor(cueT/CUEC),u=cueT/CUEC-n,sh=sm((u-.74)/.26);
    if(n!==cueN){cueN=n;cueLn.forEach((g,i)=>{const L=CUEL[(n+i)%CUEL.length];let x=-.19;g.userData.w.forEach((m,k)=>{const w=CUEW[L[k]];m.geometry=CUEG[L[k]];m.position.x=x+w/2;x+=w+.016})})}
    cue.scale.setScalar(Math.min(1,act*1.2)*1.1);cue.position.set(Pm?.45:.56,Pm?2.42:2.22,.42);cueDot.visible=T*1.4%1<.62;
@@ -1017,6 +1079,16 @@ camO+=(stopX(idx)-idx*PW-camO)*Math.min(1,dt*4);still=(off<.3&&sp<.14)?still+dt:
  /* snow thrown up behind the board */
  if(ride&&!tr&&sp>1.2){puffT-=dt;if(puffT<0){puffT=.03;const p=puffs.find(p=>p.l<=0);if(p){const d=Math.sign(vx)||1;p.l=.55;p.m.position.set(X-d*(.45+Math.random()*.2),gy+.06,.6+(Math.random()-.5)*.36);p.vx=-vx*.12;p.vy=1+Math.random()*1.3;p.m.visible=true}}}
  for(const p of puffs)if(p.l>0){p.l-=dt;p.vy-=4.5*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.scale.setScalar(Math.max(.01,p.l*2.4));if(p.l<=0)p.m.visible=false}}
+ /* padel: the whole body, last of all, over whatever the rest has left. Out of it, nothing stays turned */
+ {const on=kind==='padel'&&act>.04&&!tr;if(tr)padE=0;else if(on||padE>0){padE+=((on?act:0)-padE)*Math.min(1,dt*12);if(!on&&padE<.004)padE=0}
+  if(padE>0||padOn){padOn=padE>0;[lA,lB].forEach(l=>{l.th.rotation.y=l.ft.rotation.y=0});[aA,aB].forEach(a=>{a.sh.rotation.y=a.el.rotation.y=a.el.rotation.z=0;a.hand.rotation.set(0,0,0)});hips.rotation.x=0;hips.position.x=hips.position.z=0;aB.fist.visible=padE>.5;aB.open.visible=!aB.fist.visible}
+  pball.visible=on&&act>.5;
+  if(padE>0){if(on)padT+=dt;if(window.__padu!=null)padT=PADC*window.__padu;const s=padT%PADC,e=sm(padE*1.02),g=av.scale.x;padPose(0,0);padHit.copy(padMid);padPose(s,e);padBall(s,pball.position);
+   /* he follows the ball with his head as far as his neck lets him, and at the hit keeps it where the ball was */
+   const k=pK[4]*RAD,bx=(pball.position.x-X)/g-pK[0],bz=(pball.position.z-av.position.z)/g-pK[1],by=(pball.position.y-av.position.y)/g-1.72,w=clamp(Math.atan2(bx,Math.max(.6,bz))*.8-k,-1.05,.9);
+   padH+=(w-padH)*(window.__padu!=null?1:Math.min(1,dt*11));padV+=(clamp(-by*.3,-.12,.3)-pK[5]*RAD*.8-padV)*(window.__padu!=null?1:Math.min(1,dt*9));
+   head.rotation.y=lerp(head.rotation.y,padH,e);head.rotation.x=lerp(head.rotation.x,padV,e)}
+  else if(padT)padT=0}
  /* menu: he hangs from the rim of the hole while the destinations float above him */
  mo+=((menuOpen||mHold?1:0)-mo)*Math.min(1,dt*7);
  if(mo>.002&&!tr){const e=mo*mo*(3-2*mo);still=0;act=0;hole.visible=true;hole.position.set(X,gy+.012,.6);hole.scale.setScalar(Math.max(.001,1.25*e));av.position.y=gy-1.22*e+Math.sin(T*2.2)*.02*e;av.rotation.y=lerp(av.rotation.y,0,e);av.rotation.z*=1-e;
